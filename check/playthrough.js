@@ -16,7 +16,7 @@ const before=JSON.stringify(run().qs); await go('#home'); ok('year kept',me().ye
 ans(false); ok('wrong',run().tries===1&&me().streak===0); click('[data-do=hint]'); ok('hint',!!document.querySelector('.hint')); ans(false); const c2=me().coins; click('[data-do=show]'); ok('show pays 0',me().coins===c2&&run().status==='shown');
 delete me().runs['4-1'];
 // every level through the UI
-for(let y=1;y<=6;y++)for(const v of [1,2,3,4,'mix']){const k=y+'-'+v; if(v!=='mix'){await go('#notes/'+k); ok('notes '+k,document.querySelectorAll('.notes li').length===2)} await go('#play/'+k); for(let i=0;i<8;i++){ if(document.documentElement.scrollWidth>innerWidth) R.fail.push('overflow '+k); ans(); click('[data-do=next]')} await w(40); ok('win '+k,location.hash==='#win'&&!!document.querySelector('.win')&&!me().runs[k]); if(v!=='mix') ok('3 stars '+k,me().stars[k]===3)}
+for(let y=1;y<=6;y++)for(const v of [1,2,3,4,'mix']){const k=y+'-'+v; if(v!=='mix'){await go('#notes/'+k); ok('notes '+k,document.querySelectorAll('.notes li').length===2)} await go('#play/'+k); for(let i=0;i<8;i++){ if(document.documentElement.scrollWidth>innerWidth) R.fail.push('overflow '+k); ans(); click('[data-do=next]')} await w(40); ok('win '+k,location.hash==='#win'&&!!document.querySelector('.win')&&!!document.querySelector('.win .scene')&&document.documentElement.scrollWidth<=innerWidth&&!me().runs[k]); if(v!=='mix') ok('3 stars '+k,me().stars[k]===3)}
 R.coins=me().coins; R.shopTotal=S.ITEMS.reduce((a,i)=>a+i.price,0);
 await go('#home'); ok('72',/72\/72/.test(document.querySelector('.rank').textContent));
 // parents' report
@@ -35,6 +35,10 @@ await go('#home'); for(const lang of ['bm','en']){state.lang=lang; for(let y=1;y
  ok('topics '+lang+y,c.every((e,i)=>Q.RIVERS[y][i].length<2?!e.querySelector('.topics'):e.querySelector('.topics').textContent===Q.RIVERS[y][i].map(b=>lang==='bm'?b:Q.TOPICS[b]).join(' · ')));
  ok('river 4 name '+lang+y,/Data/.test(c[3].querySelector('h3').textContent)===[2,5,6].includes(y)); ok('home overflow '+lang+y,document.documentElement.scrollWidth<=innerWidth&&c.every(e=>e.scrollWidth<=e.clientWidth))}}
 state.lang='bm'; me().year=6; await go('#notes/6-4'); ok('topics on notes',/Kebolehjadian/.test(document.querySelector('.topics').textContent)); await go('#home');
+// nothing wraps that must stay on one line; finished rivers step back, unfinished ones lead
+const was=JSON.stringify(state); await go('#play/4-1'); ok('back on one line',document.querySelector('.back').offsetHeight<=48); await go('#home'); me().stars={'4-1':2}; me().runs={}; me().year=4; draw();
+ok('button weight',[...document.querySelectorAll('.river .btn')].map(b=>+b.classList.contains('alt')).join()==='1,0,0,0,0'); if(innerWidth>=390) ok('top bar one row',document.querySelector('#top').offsetHeight<=64);
+state=S.load(was); save(); draw();
 // shop
 await go('#shop'); for(const i of S.ITEMS){click(`[data-do=cat][data-v=${i.cat}]`); if(me().eq[i.cat]!==i.id) click(`[data-do=item][data-v=${i.id}]`); ok('wear '+i.id,me().eq[i.cat]===i.id)}
 me().coins=5; me().own=me().own.filter(x=>x!=='hat_cap'); click('[data-do=cat][data-v=hat]'); click('[data-do=item][data-v=hat_cap]'); ok('poor',me().coins===5&&!me().own.includes('hat_cap'));

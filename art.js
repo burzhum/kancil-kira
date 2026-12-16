@@ -51,24 +51,24 @@
     <circle cx="16" cy="-10" r="6" fill="#3F9350"/><circle cx="16" cy="-11" r="4.200" fill="#fff"/><circle cx="17" cy="-11" r="2" fill="#20202E"/>
     <text x="-9" y="6" text-anchor="middle" class="croc-n">${i}</text></g></g>`;
   const crocX = i => 130 + (i - 1) * 100;
-  const kx = pos => (pos < 1 ? 40 : crocX(pos)) - 38;
+  const kx = pos => (pos < 1 ? 2 : pos > 8 ? 872 : crocX(pos) - 38); // 9 = far bank
   const camera = pos => Math.max(0, Math.min(460, kx(pos) - 110));
   const tree = (x, s) => `<g transform="translate(${x} 62) scale(${s})"><path d="M-3 40Q0 10 4 -8" stroke="#8A5A33" stroke-width="6" fill="none"/>${[-70, -35, 0, 40, 75].map(a => `<path d="M4 -8Q20 -24 40 -8Q22 -12 4 -8Z" fill="#2E8B57" transform="rotate(${a - 10} 4 -8)"/><path d="M4 -8Q-12 -24 -32 -8Q-14 -12 4 -8Z" fill="#237247" transform="rotate(${a / 3} 4 -8)"/>`).join('')}</g>`;
   const wave = (y, o) => `<path d="M0 ${y}${' q12.500 -5 25 0 t25 0'.repeat(21)} V180 H0Z" fill="#1E8C93" opacity="${o}"/>`;
 
-  // The river. `pos` 0 = left bank, 1-8 = standing on that crocodile. `from` lets the hop animate.
+  // The river. `pos` 0 = left bank, 1-8 = standing on that crocodile, 9 = far bank. `from` lets the hop animate.
   function scene(eq, pos, opt = {}) {
     const from = opt.from ?? pos;
     return `<svg class="scene" viewBox="0 0 500 170" role="img" aria-label="${opt.label || ''}">
-      <rect width="500" height="170" fill="#BFE9EE"/><circle cx="430" cy="32" r="17" fill="#FFD95A"/>
+      <rect width="500" height="170" fill="#BFE9EE"/><circle cx="${pos > 8 ? 250 : 430}" cy="32" r="17" fill="#FFD95A"/>
       <path d="M0 92Q60 52 130 84T280 78T400 70T500 86V120H0Z" fill="#8ACB9B"/>
       <g class="world" style="transform:translateX(${-camera(from)}px)">
         ${[335, 545, 760].map((x, i) => tree(x, .55 + i % 2 * .15)).join('')}
         <rect x="-10" y="104" width="1000" height="70" fill="#37AEB2"/>
         <path d="M-10 100H62Q84 112 88 140L96 180H-10Z" fill="#E9C46A"/><path d="M-10 100H62Q72 104 77 110H-10Z" fill="#6DB65B"/>
-        <path d="M980 100H892Q876 112 870 140L860 180H980Z" fill="#E9C46A"/><path d="M980 100H892Q882 104 878 110H980Z" fill="#6DB65B"/>${tree(930, .9)}
+        <path d="M980 100H892Q876 112 870 140L860 180H980Z" fill="#E9C46A"/><path d="M980 100H892Q882 104 878 110H980Z" fill="#6DB65B"/>
         ${[1, 2, 3, 4, 5, 6, 7, 8].map(i => croc(i, i === opt.snap ? 'snap' : i < pos ? 'done' : i === pos ? 'under' : '')).join('')}
-        <g class="walker" style="transform:translateX(${kx(from)}px)"><g class="jump${from !== pos ? ' go' : ''}"><g transform="translate(0 ${pos ? 46 : 28}) scale(.82)">${body(eq)}</g></g></g>
+        <g class="walker" style="transform:translateX(${kx(from)}px)"><g class="jump${from !== pos ? ' go' : ''}"><g transform="translate(0 ${pos && pos < 9 ? 46 : 28}) scale(.82)">${body(eq)}</g></g></g>
         ${wave(141, .55)}${wave(152, .5)}
       </g></svg>`;
   }

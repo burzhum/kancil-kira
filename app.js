@@ -14,7 +14,7 @@ const me = () => state.players[state.cur];
 
 const TEXT = {
   tag: ['Matematik Tahun 1 hingga 6', 'Maths for Years 1 to 6'],
-  player: ['Pemain', 'Player'], hi: ['Hai', 'Hi'],
+  player: ['Pemain', 'Player'], job: ['Bantu Sang Kancil menyeberang sungai', 'Help Sang Kancil cross the river'],
   intro: ['Lapan buaya, lapan soalan. Jawab betul dan Sang Kancil melompat.', 'Eight crocodiles, eight questions. Answer right and Sang Kancil hops.'],
   year: ['Tahun', 'Year'], pickYear: ['Pilih tahun', 'Choose a year'], pickRiver: ['Pilih sungai', 'Choose a river'],
   start: ['Mula', 'Start'], again: ['Main lagi', 'Play again'], resume: ['Sambung', 'Continue'],
@@ -124,10 +124,10 @@ const screens = {
     const action = (w) => {
       const k = y + '-' + w, r = p.runs[k];
       return r ? `<a class="btn" href="#play/${k}">${t('resume')} ${r.i + 1}/${Q.RUN}</a>`
-        : `<a class="btn" href="#${w === 'mix' ? 'play' : 'notes'}/${k}">${p.stars[k] ? t('again') : t('start')}</a>`;
+        : `<a class="btn${p.stars[k] ? ' alt' : ''}" href="#${w === 'mix' ? 'play' : 'notes'}/${k}">${p.stars[k] ? t('again') : t('start')}</a>`;
     };
-    return `<section class="hero">${Art.scene(p.eq, 0)}<div class="hello"><h1>${t('hi')}, ${esc(pname(p, state.cur))}!</h1><p>${t('intro')}</p>
-        <p class="rank"><b>${rank[L() + 1]}</b> ${total}/72 ★</p></div></section>
+    return `<section class="hero">${Art.scene(p.eq, 0)}<div class="hello"><h1>${t('job')}</h1><p>${t('intro')}</p>
+        <p class="rank"><b>${rank[L() + 1]}</b> ${esc(pname(p, state.cur))} · ${total}/72 ★</p></div></section>
       <h2>${t('pickYear')}</h2>
       <div class="years" role="group" aria-label="${t('pickYear')}">${[1, 2, 3, 4, 5, 6].map(i => `<button data-do="year" data-v="${i}" aria-pressed="${i === y}"><small>${t('year')}</small>${i}</button>`).join('')}</div>
       <h2>${t('pickRiver')}</h2>
@@ -166,11 +166,12 @@ const screens = {
 
   win() {
     if (!result) return null;
-    const { k, y, w, stars, first, coins } = result;
-    return `<section class="card narrow win"><div class="far">${Art.kancil(me().eq)}</div><h1>${t('done')}</h1>
+    const { k, y, w, stars, first, coins } = result, pos = Q.RUN + 1, from = result.landed ? pos : Q.RUN; // last hop: crocodile 8 to the far bank, once
+    result.landed = true;
+    return { from, pos, html: `<section class="card narrow win"><div class="far">${Art.scene(me().eq, pos, { from, label: t('done') })}</div><h1>${t('done')}</h1>
       <p>${t('year')} ${y} · ${worldName(y, w)}</p><div class="bigstars">${starText(stars)}</div>
       <p class="sum"><b>${first}/${Q.RUN}</b> ${t('firstTry')}<br><b>+${coins}</b> ${t('coins')}</p>
-      <div class="row"><a class="btn big" href="#play/${k}">${t('practise')}</a><a class="btn alt" href="#home">${t('other')}</a><a class="btn alt" href="#shop">${t('shop')}</a></div><p><a class="over" href="#players">${t('backup')}</a></p></section>`;
+      <div class="row"><a class="btn big" href="#play/${k}">${t('practise')}</a><a class="btn alt" href="#home">${t('other')}</a><a class="btn alt" href="#shop">${t('shop')}</a></div><p><a class="over" href="#players">${t('backup')}</a></p></section>` };
   },
 
   shop() {
@@ -179,7 +180,7 @@ const screens = {
       <section class="card"><h1>${t('shop')}</h1><div class="tabs" role="group" aria-label="${t('shop')}">${S.CATS.map(c => `<button data-do="cat" data-v="${c[0]}" aria-pressed="${c[0] === shopCat}">${c[L() + 1]}</button>`).join('')}</div>
       <div class="items">${S.ITEMS.filter(i => i.cat === shopCat).map(i => {
         const own = p.own.includes(i.id), on = p.eq[i.cat] === i.id;
-        return `<div class="item ${on ? 'on' : ''}">${Art.kancil({ ...p.eq, [i.cat]: i.id })}<p>${tr(i)}</p><button class="btn ${own ? 'alt' : ''}" data-do="item" data-v="${i.id}" aria-label="${on ? t('wearing') : own ? t('wear') : t('buy')}: ${tr(i)}${own ? '' : `, ${i.price} ${t('coins')}`}" ${on ? 'disabled' : ''}>${on ? t('wearing') : own ? t('wear') : `${t('buy')} ${i.price}`}</button></div>`;
+        return `<div class="item ${on ? 'on' : ''}">${Art.kancil({ ...p.eq, [i.cat]: i.id })}<p>${tr(i)}</p><button class="btn alt" data-do="item" data-v="${i.id}" aria-label="${on ? t('wearing') : own ? t('wear') : t('buy')}: ${tr(i)}${own ? '' : `, ${i.price} ${t('coins')}`}" ${on ? 'disabled' : ''}>${on ? t('wearing') : own ? t('wear') : `${t('buy')} ${i.price}`}</button></div>`;
       }).join('')}</div></section></div>`;
   },
 
