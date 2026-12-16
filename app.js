@@ -56,7 +56,10 @@ const WORLDS = [
   { glyph: 'm²', cls: 'w4', name: ['Ukuran & Ruang', 'Measurement & Space'] }
 ];
 const Y1_DATA = { glyph: '●●○', cls: 'w2', name: ['Piktograf', 'Pictographs'] }; // Year 1 (KP2027) has no fractions
-const world = (y, w) => (y === 1 && w === 2 ? Y1_DATA : y === 2 && w === 2 ? { ...WORLDS[1], name: ['Pecahan & Perpuluhan', 'Fractions & Decimals'] } : y < 4 && w === 4 ? { ...WORLDS[3], glyph: 'cm' } : WORLDS[w - 1]);
+const DATA4 = ['Ukuran, Ruang & Data', 'Measurement, Space & Data']; // charts, averages or chance sit in this river in Years 2, 5 and 6
+const world = (y, w) => (y === 1 && w === 2 ? Y1_DATA : y === 2 && w === 2 ? { ...WORLDS[1], name: ['Pecahan & Perpuluhan', 'Fractions & Decimals'] } : w === 4 ? { ...WORLDS[3], glyph: y < 4 ? 'cm' : 'm²', name: [2, 5, 6].includes(y) ? DATA4 : WORLDS[3].name } : WORLDS[w - 1]);
+// One topic only (Year 1 pictographs) is already the river's name.
+const topicList = (y, w) => { const a = Q.RIVERS[y][w - 1]; return a.length > 1 ? `<p class="topics">${a.map(bm => topicName({ bm })).join(' · ')}</p>` : ''; };
 const units = s => s.replace(/(\d) (?=(?:[mck]?m|k?g|m?l)\b)/g, '$1\u00A0'); // keep "4 m" on one line
 const worldName = (y, w) => (w === 'mix' ? t('mix') : world(y, w).name[L()]);
 const RANKS = [[0, 'Kancil kecil', 'Little kancil'], [6, 'Pelompat', 'Hopper'], [18, 'Penyeberang sungai', 'River crosser'], [36, 'Kancil bijak', 'Clever kancil'], [60, 'Raja sungai', 'King of the river']];
@@ -128,7 +131,7 @@ const screens = {
       <h2>${t('pickYear')}</h2>
       <div class="years" role="group" aria-label="${t('pickYear')}">${[1, 2, 3, 4, 5, 6].map(i => `<button data-do="year" data-v="${i}" aria-pressed="${i === y}"><small>${t('year')}</small>${i}</button>`).join('')}</div>
       <h2>${t('pickRiver')}</h2>
-      <div class="rivers">${WORLDS.map((w, i) => `<article class="river ${w.cls}"><div class="glyph" aria-hidden="true">${world(y, i + 1).glyph}</div><div><h3>${worldName(y, i + 1)}</h3>${starText(p.stars[y + '-' + (i + 1)] || 0)}</div>${action(i + 1)}</article>`).join('')}
+      <div class="rivers">${WORLDS.map((w, i) => `<article class="river ${w.cls}"><div class="glyph" aria-hidden="true">${world(y, i + 1).glyph}</div><div><h3>${worldName(y, i + 1)}</h3>${starText(p.stars[y + '-' + (i + 1)] || 0)}</div>${action(i + 1)}${topicList(y, i + 1)}</article>`).join('')}
         <article class="river mix"><div class="glyph" aria-hidden="true">?</div><div><h3>${t('mix')}</h3><p>${t('mixDesc')}</p></div>${action('mix')}</article></div>
       <p class="parents"><a href="#report">${t('seeReport')}</a></p>`;
   },
@@ -136,7 +139,7 @@ const screens = {
   notes(k, y, w) {
     if (w === 'mix') return null;
     return `<a class="back" href="#home">‹ ${t('back')}</a>
-      <section class="card narrow"><p class="over">${t('year')} ${y} · ${t('notes')}</p><h1>${worldName(y, w)}</h1>
+      <section class="card narrow"><p class="over">${t('year')} ${y} · ${t('notes')}</p><h1>${worldName(y, w)}</h1>${topicList(y, w)}
       <ul class="notes">${NOTES[y][w - 1].map(n => `<li>${n[L()]}</li>`).join('')}</ul>
       <a class="btn big" href="#play/${k}">${t('go')}</a></section>`;
   },

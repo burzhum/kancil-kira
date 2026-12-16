@@ -30,6 +30,11 @@ click('[data-do=who][data-v="1"]'); ok('empty child',!!document.querySelector('.
 state=S.load(JSON.stringify(kept)); save();
 // a run saved before the report existed still works
 await go('#play/5-2'); run().qs.forEach(q=>delete q.w); const n0=S.report(me()).total.asked; ans(); ok('old run logs',S.report(me()).total.asked===n0+1); delete me().runs['5-2']; save();
+// river cards: topics listed, names honest, nothing overflows, in both languages
+await go('#home'); for(const lang of ['bm','en']){state.lang=lang; for(let y=1;y<=6;y++){me().year=y; draw(); const c=[...document.querySelectorAll('.river:not(.mix)')];
+ ok('topics '+lang+y,c.every((e,i)=>Q.RIVERS[y][i].length<2?!e.querySelector('.topics'):e.querySelector('.topics').textContent===Q.RIVERS[y][i].map(b=>lang==='bm'?b:Q.TOPICS[b]).join(' · ')));
+ ok('river 4 name '+lang+y,/Data/.test(c[3].querySelector('h3').textContent)===[2,5,6].includes(y)); ok('home overflow '+lang+y,document.documentElement.scrollWidth<=innerWidth&&c.every(e=>e.scrollWidth<=e.clientWidth))}}
+state.lang='bm'; me().year=6; await go('#notes/6-4'); ok('topics on notes',/Kebolehjadian/.test(document.querySelector('.topics').textContent)); await go('#home');
 // shop
 await go('#shop'); for(const i of S.ITEMS){click(`[data-do=cat][data-v=${i.cat}]`); if(me().eq[i.cat]!==i.id) click(`[data-do=item][data-v=${i.id}]`); ok('wear '+i.id,me().eq[i.cat]===i.id)}
 me().coins=5; me().own=me().own.filter(x=>x!=='hat_cap'); click('[data-do=cat][data-v=hat]'); click('[data-do=item][data-v=hat_cap]'); ok('poor',me().coins===5&&!me().own.includes('hat_cap'));

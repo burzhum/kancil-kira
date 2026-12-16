@@ -637,6 +637,46 @@
     Kebolehjadian: 'Probability'
   };
 
+  // Topics in each river, by year, shown on the river cards. A test keeps this equal to what LEVELS really asks.
+  const RIVERS = {
+    1: [
+      ['Tambah', 'Tolak', 'Ikatan nombor', 'Susunan nombor', 'Nombor'],
+      ['Piktograf'],
+      ['Wang', 'Masa dan waktu'],
+      ['Bentuk', 'Ukuran', 'Ukuran panjang']
+    ],
+    2: [
+      ['Tambah', 'Tolak', 'Darab', 'Bahagi', 'Nilai digit', 'Pola nombor', 'Bundarkan'],
+      ['Pecahan', 'Perpuluhan'],
+      ['Wang', 'Masa dan waktu'],
+      ['Bentuk 3D', 'Bentuk', 'Ukuran', 'Ukuran panjang', 'Carta palang']
+    ],
+    3: [
+      ['Tambah', 'Tolak', 'Operasi bergabung', 'Darab', 'Bahagi', 'Nilai digit', 'Bundarkan'],
+      ['Pecahan setara', 'Pecahan', 'Perpuluhan', 'Peratus'],
+      ['Wang', 'Masa dan waktu'],
+      ['Ukuran', 'Bentuk 3D', 'Bentuk']
+    ],
+    4: [
+      ['Tambah', 'Tolak', 'Darab', 'Bahagi', 'Nilai digit', 'Bundarkan', 'Genap dan ganjil', 'Operasi bergabung', 'Anu'],
+      ['Nombor bercampur', 'Pecahan', 'Perpuluhan', 'Peratus'],
+      ['Sistem 24 jam', 'Masa dan waktu', 'Wang'],
+      ['Perimeter', 'Luas', 'Isi padu', 'Koordinat', 'Ukuran', 'Kaedah unitari']
+    ],
+    5: [
+      ['Tambah', 'Tolak', 'Darab', 'Bahagi', 'Nilai digit', 'Nombor perdana', 'Operasi bergabung', 'Kurungan', 'Anu', 'Bundarkan'],
+      ['Pecahan', 'Perpuluhan', 'Peratus'],
+      ['Wang', 'Masa dan waktu'],
+      ['Luas', 'Isi padu', 'Koordinat', 'Min (purata)', 'Mod', 'Median', 'Julat', 'Nisbah', 'Kaedah unitari', 'Ukuran']
+    ],
+    6: [
+      ['Kurungan', 'Operasi bergabung', 'Juta', 'Nombor perdana', 'Nombor gubahan', 'Nilai digit', 'Darab'],
+      ['Pecahan', 'Perpuluhan', 'Peratus'],
+      ['Untung dan rugi', 'Diskaun', 'Zon masa', 'Simpanan', 'Dividen', 'Cukai perkhidmatan'],
+      ['Bulatan', 'Skala', 'Nisbah', 'Carta pai', 'Kebolehjadian', 'Ukuran']
+    ]
+  };
+
   const RUN = 8;
   // Every template appears before any repeats, and no identical question twice in a run.
   function makeRun(year, world) {
@@ -657,6 +697,6 @@
     return /^(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
   }
 
-  const api = { LEVELS, TOPICS, RUN, makeRun, parseAnswer, formatNumber: n };
+  const api = { LEVELS, TOPICS, RIVERS, RUN, makeRun, parseAnswer, formatNumber: n };
   if (typeof module !== 'undefined') module.exports = api; else root.Q = api;
 })(typeof window !== 'undefined' ? window : globalThis);

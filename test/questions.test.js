@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { LEVELS, TOPICS, RUN, makeRun, parseAnswer } = require('../questions.js');
+const { LEVELS, TOPICS, RIVERS, RUN, makeRun, parseAnswer } = require('../questions.js');
 
 const all = [];
 for (const y in LEVELS) LEVELS[y].forEach((pool, w) => pool.forEach((f, t) => { for (let i = 0; i < 400; i++) all.push({ at: `Y${y}W${w + 1}#${t} `, q: f() }); }));
@@ -94,4 +94,10 @@ test('every topic is listed for the report, belongs to one river a year, and its
 
 test('each question knows its river, also in the Mystery river', () => {
   for (const y in LEVELS) { for (const w of [1, 2, 3, 4]) assert.ok(makeRun(y, w).every(q => q.w === w)); assert.ok(new Set(makeRun(y, 'mix').map(q => q.w)).size > 1); }
+});
+
+test('the topics listed on each river card are exactly the ones it asks', () => {
+  const real = {};
+  for (const { at, q } of all) (real[at[1] + '-' + at[3]] ??= new Set()).add(q.topic.bm);
+  for (const y in RIVERS) RIVERS[y].forEach((list, i) => assert.deepEqual([...list].sort(), [...real[y + '-' + (i + 1)]].sort(), `Year ${y} river ${i + 1}`));
 });
