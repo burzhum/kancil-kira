@@ -8,7 +8,7 @@ const store = {
   write(v) { try { localStorage.setItem(KEY, v); } catch { /* private mode: play on without saving */ } }
 };
 let state = S.load(store.read());
-let result = null, shopCat = 'hat', confirmDelete = -1;
+let result = null, shopCat = 'hat', confirmDelete = -1, reportWho = 0;
 const save = () => store.write(JSON.stringify(state));
 const me = () => state.players[state.cur];
 
@@ -29,8 +29,16 @@ const TEXT = {
   buy: ['Beli', 'Buy'], wear: ['Pakai', 'Wear'], wearing: ['Dipakai', 'Wearing'], poor: ['Syiling belum cukup. Main satu sungai lagi.', 'Not enough coins yet. Play another river.'],
   who: ['Siapa main?', 'Who is playing?'], add: ['Tambah pemain', 'Add player'], name: ['Nama', 'Name'], saveName: ['Simpan nama', 'Save name'],
   choose: ['Pilih', 'Choose'], playing: ['Sedang main', 'Playing'], del: ['Padam', 'Delete'], delSure: ['Betul padam?', 'Really delete?'],
-  move: ['Kod sandaran', 'Backup code'], moveDesc: ['Salin kod ini dan masukkan di peranti lain. Simpan juga sebagai sandaran: iPhone dan iPad boleh memadam bintang dan syiling jika permainan tidak dibuka selama seminggu.', 'Copy this code and enter it on the other device. Keep it as a backup too: iPhones and iPads can erase stars and coins if the game is not opened for a week.'],
+  move: ['Kod sandaran', 'Backup code'], moveDesc: ['Salin kod ini dan masukkan di peranti lain. Simpan juga sebagai sandaran: iPhone dan iPad boleh memadam bintang, syiling dan laporan jika permainan tidak dibuka selama seminggu.', 'Copy this code and enter it on the other device. Keep it as a backup too: iPhones and iPads can erase stars, coins and the report if the game is not opened for a week.'],
   backup: ['Ibu bapa: salin kod sandaran supaya bintang tidak hilang', 'Parents: copy the backup code so the stars are not lost'],
+  report: ['Laporan ibu bapa', 'Parents\' report'], seeReport: ['Ibu bapa: lihat laporan kemajuan', 'Parents: see the progress report'], last28: ['28 hari terakhir', 'Last 28 days'],
+  daysPlayed: ['hari bermain', 'days played'], riversDone: ['sungai siap', 'rivers finished'], answeredQ: ['soalan dijawab', 'questions answered'],
+  byWeek: ['Ikut minggu', 'Week by week'], noPlay: ['Tidak bermain', 'Did not play'], questions: ['soalan', 'questions'], days: ['hari', 'days'],
+  byTopic: ['Ikut topik', 'By topic'], byTopicDesc: ['Peratus betul kali pertama, daripada 20 jawapan terakhir bagi setiap topik. Topik paling lemah di atas.', 'Percent right first time, from the last 20 answers in each topic. Weakest topics first.'],
+  outOf: ['daripada', 'out of'], weak: ['Perlu latihan', 'Needs practice'], few: ['Belum cukup jawapan untuk dinilai', 'Not enough answers to judge yet'],
+  nextUp: ['Latihan seterusnya', 'What to practise next'], allGood: ['Tiada topik lemah setakat ini. Cuba sungai baharu atau Sungai rawak.', 'No weak topics so far. Try a new river or the Mystery river.'], drill: ['Latih di sungai ini', 'Practise in this river'],
+  share: ['Kongsi melalui WhatsApp', 'Share on WhatsApp'], shareDesc: ['WhatsApp akan dibuka dan anda pilih penerima. Ringkasan ini mengandungi nama pemain.', 'WhatsApp opens and you choose who gets it. The summary includes the player\'s name.'], strong: ['Kuat', 'Strong'],
+  empty: ['Belum ada rekod. Laporan bermula selepas soalan pertama dijawab. Jawapan lama tidak direkodkan.', 'Nothing recorded yet. The report starts after the first answered question. Older answers were not recorded.'],
   copy: ['Salin kod', 'Copy code'], copied: ['Kod disalin', 'Code copied'], copyFail: ['Tekan lama pada kod untuk salin', 'Press and hold the code to copy it'],
   load: ['Masukkan kod', 'Enter a code'], loadBtn: ['Tambah daripada kod', 'Add from code'], badCode: ['Kod itu tidak lengkap atau salah. Salin semula keseluruhan kod.', 'That code is incomplete or wrong. Copy the whole code again.'],
   full: ['Maksimum 8 pemain', 'Up to 8 players'],
@@ -54,6 +62,20 @@ const worldName = (y, w) => (w === 'mix' ? t('mix') : world(y, w).name[L()]);
 const RANKS = [[0, 'Kancil kecil', 'Little kancil'], [6, 'Pelompat', 'Hopper'], [18, 'Penyeberang sungai', 'River crosser'], [36, 'Kancil bijak', 'Clever kancil'], [60, 'Raja sungai', 'King of the river']];
 const PRAISE = [['Tepat!', 'Correct!'], ['Bijak!', 'Clever!'], ['Lompatan cantik!', 'Great hop!'], ['Betul tu!', 'That is right!']];
 const RETRY = [['Belum tepat. Cuba lagi.', 'Not yet. Try again.'], ['Hampir. Semak semula kiraan.', 'Close. Check your working.'], ['Buaya itu bergerak! Cuba lagi.', 'That crocodile moved! Try again.']];
+
+const WEAK = 70; // percent right first time
+const WEEKS = [['7 hari terakhir', 'Last 7 days'], ['8 hingga 14 hari lepas', '8 to 14 days ago'], ['15 hingga 21 hari lepas', '15 to 21 days ago'], ['22 hingga 28 hari lepas', '22 to 28 days ago']];
+const count = (n, k) => `${n} ${L() && n === 1 ? t(k).replace(/s\b/, '') : t(k)}`; // English: 1 day, 2 days
+const pc = x => Math.round(100 * x.right / x.asked);
+const starTotal = p => Object.values(p.stars).reduce((a, b) => a + b, 0);
+const topicName = x => (Object.hasOwn(Q.TOPICS, x.bm) ? (L() ? Q.TOPICS[x.bm] : x.bm) : '?'); // an edited save code can hold any name
+function shareText(p, i, r) {
+  const n = r.total, list = a => a.slice(0, 3).map(x => `${topicName(x)} ${t('year')} ${x.year} (${x.pct}%)`).join(', ');
+  const weak = list(r.topics.filter(x => x.pct < WEAK)), strong = list(r.topics.filter(x => x.pct >= 90).reverse());
+  return [`Kancil Kira · ${t('report')}`, `${pname(p, i)}, ${new Date().toLocaleDateString(L() ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    `${t('last28')}: ${count(n.days, 'daysPlayed')}, ${count(n.rivers, 'riversDone')}${n.asked ? `, ${pc(n)}% ${t('firstTry')}` : ''}`,
+    weak && `${t('weak')}: ${weak}`, strong && `${t('strong')}: ${strong}`, 'https://burzhum.github.io/kancil-kira/'].filter(Boolean).join('\n');
+}
 
 const pname = (p, i) => p.name || t('player') + ' ' + (i + 1);
 const starText = k => `<span class="stars" role="img" aria-label="${k}/3 ${t('stars')}">${[1, 2, 3].map(i => `<i class="${i <= k ? 'on' : ''}">★</i>`).join('')}</span>`;
@@ -95,7 +117,7 @@ function drawTop() {
 
 const screens = {
   home() {
-    const p = me(), y = p.year, total = Object.values(p.stars).reduce((a, b) => a + b, 0), rank = RANKS.filter(r => total >= r[0]).pop();
+    const p = me(), y = p.year, total = starTotal(p), rank = RANKS.filter(r => total >= r[0]).pop();
     const action = (w) => {
       const k = y + '-' + w, r = p.runs[k];
       return r ? `<a class="btn" href="#play/${k}">${t('resume')} ${r.i + 1}/${Q.RUN}</a>`
@@ -107,7 +129,8 @@ const screens = {
       <div class="years" role="group" aria-label="${t('pickYear')}">${[1, 2, 3, 4, 5, 6].map(i => `<button data-do="year" data-v="${i}" aria-pressed="${i === y}"><small>${t('year')}</small>${i}</button>`).join('')}</div>
       <h2>${t('pickRiver')}</h2>
       <div class="rivers">${WORLDS.map((w, i) => `<article class="river ${w.cls}"><div class="glyph" aria-hidden="true">${world(y, i + 1).glyph}</div><div><h3>${worldName(y, i + 1)}</h3>${starText(p.stars[y + '-' + (i + 1)] || 0)}</div>${action(i + 1)}</article>`).join('')}
-        <article class="river mix"><div class="glyph" aria-hidden="true">?</div><div><h3>${t('mix')}</h3><p>${t('mixDesc')}</p></div>${action('mix')}</article></div>`;
+        <article class="river mix"><div class="glyph" aria-hidden="true">?</div><div><h3>${t('mix')}</h3><p>${t('mixDesc')}</p></div>${action('mix')}</article></div>
+      <p class="parents"><a href="#report">${t('seeReport')}</a></p>`;
   },
 
   notes(k, y, w) {
@@ -157,12 +180,28 @@ const screens = {
       }).join('')}</div></section></div>`;
   },
 
+  report() {
+    const i = state.players[reportWho] ? reportWho : state.cur, p = state.players[i], r = S.report(p), n = r.total, weak = r.topics[0] && r.topics[0].pct < WEAK ? r.topics[0] : null;
+    const meter = pct => `<span class="meter" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
+    const tabs = state.players.length > 1 ? `<div class="tabs" role="group" aria-label="${t('players')}">${state.players.map((x, j) => `<button data-do="who" data-v="${j}" aria-pressed="${j === i}">${esc(pname(x, j))}</button>`).join('')}</div>` : '';
+    const head = `<a class="back" href="#home">‹ ${t('back')}</a><section class="card narrow"><h1>${t('report')}</h1>${tabs}<p class="over">${esc(pname(p, i))} · ${t('year')} ${p.year} · ${starTotal(p)}/72 ★</p>`;
+    if (!n.asked && !r.topics.length && !r.few.length) return head + `<p class="none">${t('empty')}</p></section>`;
+    const tiles = [[n.days, 'daysPlayed'], [n.rivers, 'riversDone'], [n.asked, 'answeredQ'], [n.asked ? pc(n) + '%' : '0', 'firstTry']];
+    return head + `<h2>${t('last28')}</h2><dl class="tiles">${tiles.map(([v, k]) => `<div><dt>${count(v, k).slice(String(v).length + 1)}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
+      <section class="card narrow"><h2>${t('nextUp')}</h2>${weak ? `<p><b>${topicName(weak)}</b>, ${t('year')} ${weak.year}: ${weak.pct}% ${t('firstTry')}</p><button class="btn big" data-do="drill" data-v="${weak.river}">${t('drill')}</button>` : `<p>${t(r.topics.length ? 'allGood' : 'few')}</p>`}</section>
+      ${r.topics.length || r.few.length ? `<section class="card narrow"><h2>${t('byTopic')}</h2><p class="over">${t('byTopicDesc')}</p>
+      <ul class="bars">${r.topics.map(x => `<li><span>${topicName(x)} <small>${t('year')} ${x.year}${x.pct < WEAK ? ` · <b>${t('weak')}</b>` : ''}</small></span><strong>${x.pct}%</strong>${meter(x.pct)}<small>${x.right} ${t('outOf')} ${x.n}</small></li>`).join('')}</ul>
+      ${r.few.length ? `<p class="over">${t('few')}: ${r.few.map(x => `${topicName(x)} (${t('year')} ${x.year})`).join(', ')}</p>` : ''}</section>` : ''}
+      <section class="card narrow"><h2>${t('byWeek')}</h2><ul class="bars">${r.weeks.map((w, j) => `<li><span>${WEEKS[j][L()]}</span><strong>${w.asked ? pc(w) + '%' : ''}</strong>${meter(w.asked ? pc(w) : 0)}<small>${w.asked ? `${count(w.asked, 'questions')}, ${count(w.days, 'days')}` : t('noPlay')}</small></li>`).join('')}</ul></section>
+      <section class="card narrow"><a class="btn big" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(shareText(p, i, r))}">${t('share')}</a><p class="over">${t('shareDesc')}</p><p><a class="over" href="#players">${t('backup')}</a></p></section>`;
+  },
+
   players() {
     return `<a class="back" href="#home">‹ ${t('back')}</a><section class="card narrow"><h1>${t('who')}</h1>
-      <ul class="people">${state.players.map((p, i) => `<li class="${i === state.cur ? 'on' : ''}">${Art.kancil(p.eq)}<span><b>${esc(pname(p, i))}</b><small>${t('year')} ${p.year} · ${Object.values(p.stars).reduce((a, b) => a + b, 0)} ★</small></span>
+      <ul class="people">${state.players.map((p, i) => `<li class="${i === state.cur ? 'on' : ''}">${Art.kancil(p.eq)}<span><b>${esc(pname(p, i))}</b><small>${t('year')} ${p.year} · ${starTotal(p)} ★</small></span>
         ${i === state.cur ? `<em>${t('playing')}</em>` : `<button class="btn" data-do="choose" data-v="${i}">${t('choose')}</button>`}
         ${state.players.length > 1 ? `<button class="text" data-do="del" data-v="${i}">${confirmDelete === i ? t('delSure') : t('del')}</button>` : ''}</li>`).join('')}</ul>
-      <button class="btn alt" data-do="add">${t('add')}</button>
+      <div class="row"><button class="btn alt" data-do="add">${t('add')}</button><a class="btn alt" href="#report">${t('report')}</a></div>
       <form class="typed" data-do="rename"><label for="nm">${t('name')}</label><div><input id="nm" maxlength="16" autocomplete="off" value="${esc(me().name)}" placeholder="${esc(pname(me(), state.cur))}"><button class="btn">${t('saveName')}</button></div></form></section>
       <section class="card narrow"><h2>${t('move')}</h2><p>${t('moveDesc')}</p><textarea id="code" readonly rows="3" aria-label="${t('move')}">${S.toCode(me())}</textarea><button class="btn alt" data-do="copy">${t('copy')}</button>
       <form class="typed" data-do="import"><label for="imp">${t('load')}</label><div><input id="imp" autocomplete="off" placeholder="KK1."><button class="btn">${t('loadBtn')}</button></div></form></section>`;
@@ -190,7 +229,7 @@ function draw() {
   return name;
 }
 function enter() {
-  confirmDelete = -1;
+  confirmDelete = -1; reportWho = state.cur;
   const name = draw();
   scrollTo(0, 0);
   if (name === 'play') focusAnswer(); else $('#view').focus({ preventScroll: true });
@@ -201,7 +240,8 @@ function focusAnswer() { const a = $('#ans:enabled'); if (a && matchMedia('(poin
 /* ---------- Answering ---------- */
 const run = () => me().runs[route().k];
 function answered(status) {
-  const p = me(), r = run();
+  const p = me(), r = run(), q = r.qs[r.i], w = q.w || r.w; // runs saved before the report existed have no q.w
+  if (w !== 'mix') S.logAnswer(p, `${r.y}-${w}-${q.topic.bm}`, status === 'ok' && !r.tries);
   if (status === 'ok') {
     const firstTry = !r.tries;
     p.streak = firstTry ? p.streak + 1 : 0;
@@ -245,7 +285,7 @@ const actions = {
     const stars = S.starsFor(r.first, r.solved);
     if (r.w !== 'mix' && stars) p.stars[k] = Math.max(p.stars[k] || 0, stars);
     result = { k, y: r.y, w: r.w, stars, first: r.first, coins: r.coins };
-    delete p.runs[k]; save(); sound('win');
+    S.logRiver(p); delete p.runs[k]; save(); sound('win');
     location.replace('#win'); // so the phone's back button goes home, not into a finished run
   },
   cat(v) { shopCat = v; draw(); $(`[data-do=cat][data-v="${v}"]`).focus({ preventScroll: true }); },
@@ -257,6 +297,8 @@ const actions = {
     } else sound('tap');
     p.eq[i.cat] = v; save(); draw(); $(`[data-do=cat][data-v="${i.cat}"]`).focus({ preventScroll: true });
   },
+  who(v) { reportWho = +v; draw(); $(`[data-do=who][data-v="${v}"]`).focus({ preventScroll: true }); },
+  drill(v) { if (state.players[reportWho]) state.cur = reportWho; save(); location.hash = (me().runs[v] ? 'play/' : 'notes/') + v; },
   choose(v) { state.cur = +v; confirmDelete = -1; save(); draw(); $('#view').focus(); },
   add() {
     if (state.players.length >= 8) return toast(t('full'));

@@ -622,14 +622,29 @@
       [diameter, scale, ratioSimple, ratio, pieAngle, chance, wire]]
   };
 
+  // Every topic name a question can carry, BM to English. Progress reports are stored by the BM name.
+  const TOPICS = {
+    Tambah: 'Addition', Tolak: 'Subtraction', 'Ikatan nombor': 'Number bonds', 'Susunan nombor': 'Number order', Nombor: 'Numbers',
+    Piktograf: 'Pictographs', Wang: 'Money', 'Masa dan waktu': 'Time', Bentuk: 'Shapes', Ukuran: 'Measurement', 'Ukuran panjang': 'Length',
+    Darab: 'Multiplication', Bahagi: 'Division', 'Nilai digit': 'Digit value', 'Pola nombor': 'Number patterns', Bundarkan: 'Rounding',
+    Pecahan: 'Fractions', Perpuluhan: 'Decimals', 'Bentuk 3D': '3D shapes', 'Carta palang': 'Bar charts', 'Operasi bergabung': 'Mixed operations',
+    'Pecahan setara': 'Equivalent fractions', Peratus: 'Percentages', 'Genap dan ganjil': 'Odd and even', Anu: 'Unknowns',
+    'Nombor bercampur': 'Mixed numbers', 'Sistem 24 jam': '24-hour time', Perimeter: 'Perimeter', Luas: 'Area', 'Isi padu': 'Volume',
+    Koordinat: 'Coordinates', 'Kaedah unitari': 'Unitary method', 'Nombor perdana': 'Prime numbers', Kurungan: 'Brackets',
+    'Min (purata)': 'Mean (average)', Julat: 'Range', Mod: 'Mode', Median: 'Median', Nisbah: 'Ratio', Juta: 'Millions',
+    'Nombor gubahan': 'Composite numbers', 'Untung dan rugi': 'Profit and loss', Diskaun: 'Discounts', 'Zon masa': 'Time zones', Simpanan: 'Savings',
+    Dividen: 'Dividends', 'Cukai perkhidmatan': 'Service tax', Bulatan: 'Circles', Skala: 'Scale', 'Carta pai': 'Pie charts',
+    Kebolehjadian: 'Probability'
+  };
+
   const RUN = 8;
   // Every template appears before any repeats, and no identical question twice in a run.
   function makeRun(year, world) {
-    const pool = world === 'mix' ? LEVELS[year].flat() : LEVELS[year][world - 1];
+    const pool = LEVELS[year].flatMap((fs, i) => (world === 'mix' || i === world - 1 ? fs.map(f => [f, i + 1]) : []));
     const out = [], seen = new Set(); let bag = [];
     for (let guard = 0; out.length < RUN && guard < 500; guard++) {
       if (!bag.length) bag = shuffle(pool);
-      const q = bag.pop()(), id = q.q.en + JSON.stringify(q.visual || '') + (/^Which (number|decimal|fraction is|rope|of)/.test(q.q.en) ? q.options[q.answer].en : '');
+      const [f, w] = bag.pop(), q = { ...f(), w }, id = q.q.en + JSON.stringify(q.visual || '') + (/^Which (number|decimal|fraction is|rope|of)/.test(q.q.en) ? q.options[q.answer].en : '');
       if (!seen.has(id)) { seen.add(id); out.push(q); }
     }
     return out;
@@ -642,6 +657,6 @@
     return /^(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
   }
 
-  const api = { LEVELS, RUN, makeRun, parseAnswer, formatNumber: n };
+  const api = { LEVELS, TOPICS, RUN, makeRun, parseAnswer, formatNumber: n };
   if (typeof module !== 'undefined') module.exports = api; else root.Q = api;
 })(typeof window !== 'undefined' ? window : globalThis);

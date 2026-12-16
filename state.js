@@ -28,6 +28,38 @@
 
   const int = (v, max) => (Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), max) : 0);
 
+  /* ---------- Progress log for the parents' report ----------
+     topics['4-2-Pecahan'] = '0110': the last 20 answers, 1 = right first time. Old mistakes drop off as the child improves.
+     days['2026-12-17'] = [questions, right first time, rivers finished] */
+  const lastDays = days => Object.fromEntries(Object.keys(days).sort().slice(-28).map(d => [d, days[d]]));
+  const today = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+  function add(p, day, asked, right, rivers) {
+    const v = p.days[day] || [0, 0, 0];
+    p.days[day] = [v[0] + asked, v[1] + right, v[2] + rivers];
+    p.days = lastDays(p.days);
+  }
+  function logAnswer(p, key, right, day = today()) {
+    p.topics[key] = ((p.topics[key] || '') + (right ? 1 : 0)).slice(-20);
+    add(p, day, 1, right ? 1 : 0, 0);
+  }
+  const logRiver = (p, day = today()) => add(p, day, 0, 0, 1);
+
+  const ENOUGH = 3; // fewer answers than this say nothing about a topic
+  function report(p, day = today()) {
+    const weeks = [0, 1, 2, 3].map(() => ({ days: 0, asked: 0, right: 0, rivers: 0 }));
+    for (const [d, v] of Object.entries(p.days)) {
+      const w = weeks[Math.floor((Date.parse(day) - Date.parse(d)) / 6048e5)];
+      if (w) { w.days++; w.asked += v[0]; w.right += v[1]; w.rivers += v[2]; }
+    }
+    const total = { days: 0, asked: 0, right: 0, rivers: 0 };
+    for (const w of weeks) for (const k in total) total[k] += w[k];
+    const topics = Object.entries(p.topics).map(([k, v]) => {
+      const [, year, world, bm] = k.match(/^(.)-(.)-(.*)$/), right = v.split('1').length - 1;
+      return { river: year + '-' + world, year: +year, bm, n: v.length, right, pct: Math.round(100 * right / v.length) };
+    });
+    return { weeks, total, few: topics.filter(x => x.n < ENOUGH), topics: topics.filter(x => x.n >= ENOUGH).sort((a, b) => a.pct - b.pct || b.n - a.n) };
+  }
+
   // Anything read from a save code is untrusted: rebuild it field by field.
   function cleanPlayer(p) {
     p = p && typeof p === 'object' ? p : {};
@@ -35,7 +67,14 @@
     const eq = {}, stars = {};
     for (const c in START) { const id = p.eq && p.eq[c]; eq[c] = own.includes(id) && id.startsWith(c + '_') ? id : START[c]; }
     for (let y = 1; y <= 6; y++) for (let w = 1; w <= 4; w++) { const k = y + '-' + w, s = int(p.stars && p.stars[k], 3); if (s) stars[k] = s; }
-    return { name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 16), year: int(p.year, 6) || 1, coins: int(p.coins, 999999), streak: 0, stars, own, eq, runs: {} };
+    const topics = {}, days = {};
+    for (const [k, v] of Object.entries(p.topics || {}).slice(0, 200)) if (/^[1-6]-[1-4]-[\w ()-]{1,30}$/.test(k) && /^[01]{1,20}$/.test(v)) topics[k] = v;
+    for (const [d, v] of Object.entries(p.days || {}).slice(0, 200)) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(d) || Number.isNaN(Date.parse(d)) || !Array.isArray(v)) continue;
+      const asked = int(v[0], 9999);
+      days[d] = [asked, int(v[1], asked), int(v[2], 999)];
+    }
+    return { name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 16), year: int(p.year, 6) || 1, coins: int(p.coins, 999999), streak: 0, stars, own, eq, topics, days: lastDays(days), runs: {} };
   }
 
   function load(text) {
@@ -48,8 +87,8 @@
 
   // Save code: one player's progress as text, for moving to another device. Unfinished runs are left out.
   function toCode(p) {
-    const { name, year, coins, stars, eq } = p, own = p.own.filter(id => !FREE.includes(id));
-    return 'KK1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ name, year, coins, stars, own, eq })))).replace(/=+$/, '');
+    const { name, year, coins, stars, eq, topics, days } = p, own = p.own.filter(id => !FREE.includes(id));
+    return 'KK1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ name, year, coins, stars, own, eq, topics, days })))).replace(/=+$/, '');
   }
   function fromCode(code) {
     const m = String(code).replace(/\s/g, '').match(/^KK1\.([A-Za-z0-9+/]+)$/);
@@ -63,6 +102,6 @@
   // 7-8 right first time = 3 stars, 5-6 = 2. Below that, 1 star if at least half were solved without showing the answer.
   const starsFor = (first, solved) => (first >= 7 ? 3 : first >= 5 ? 2 : solved >= 4 ? 1 : 0);
 
-  const api = { ITEMS, CATS, cleanPlayer, load, toCode, fromCode, starsFor };
+  const api = { ITEMS, CATS, cleanPlayer, load, toCode, fromCode, starsFor, today, logAnswer, logRiver, report };
   if (typeof module !== 'undefined') module.exports = api; else root.S = api;
 })(typeof window !== 'undefined' ? window : globalThis);

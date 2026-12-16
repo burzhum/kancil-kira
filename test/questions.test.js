@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { LEVELS, RUN, makeRun, parseAnswer } = require('../questions.js');
+const { LEVELS, TOPICS, RUN, makeRun, parseAnswer } = require('../questions.js');
 
 const all = [];
 for (const y in LEVELS) LEVELS[y].forEach((pool, w) => pool.forEach((f, t) => { for (let i = 0; i < 400; i++) all.push({ at: `Y${y}W${w + 1}#${t} `, q: f() }); }));
@@ -80,4 +80,18 @@ test('every level gives 8 questions', () => {
 test('typed answers are read the way children write them', () => {
   for (const [s, v] of [['1500', 1500], ['1 500', 1500], ['1,500', 1500], ['7.5', 7.5], ['7,5', 7.5], ['RM7.50', 7.5], ['25%', 25], ['.3', 0.3]]) assert.equal(parseAnswer(s), v, s);
   for (const s of ['', '.', 'abc', '1e3', '-4', '3/4']) assert.ok(Number.isNaN(parseAnswer(s)), s);
+});
+
+test('every topic is listed for the report, belongs to one river a year, and its name survives a save code', () => {
+  const seen = {}, river = {};
+  for (const { at, q } of all) {
+    seen[q.topic.bm] = 1; assert.equal(TOPICS[q.topic.bm], q.topic.en, at);
+    const k = at[1] + q.topic.bm; river[k] ??= at[3]; assert.equal(river[k], at[3], at + k);
+    assert.match(q.topic.bm, /^[\w ()-]{1,30}$/);
+  }
+  assert.deepEqual(Object.keys(TOPICS).filter(x => !seen[x]), []);
+});
+
+test('each question knows its river, also in the Mystery river', () => {
+  for (const y in LEVELS) { for (const w of [1, 2, 3, 4]) assert.ok(makeRun(y, w).every(q => q.w === w)); assert.ok(new Set(makeRun(y, 'mix').map(q => q.w)).size > 1); }
 });
