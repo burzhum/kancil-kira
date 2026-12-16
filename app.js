@@ -29,7 +29,8 @@ const TEXT = {
   buy: ['Beli', 'Buy'], wear: ['Pakai', 'Wear'], wearing: ['Dipakai', 'Wearing'], poor: ['Syiling belum cukup. Main satu sungai lagi.', 'Not enough coins yet. Play another river.'],
   who: ['Siapa main?', 'Who is playing?'], add: ['Tambah pemain', 'Add player'], name: ['Nama', 'Name'], saveName: ['Simpan nama', 'Save name'],
   choose: ['Pilih', 'Choose'], playing: ['Sedang main', 'Playing'], del: ['Padam', 'Delete'], delSure: ['Betul padam?', 'Really delete?'],
-  move: ['Pindah ke peranti lain', 'Move to another device'], moveDesc: ['Salin kod ini dan masukkan di peranti lain. Simpan kod ini juga sebagai sandaran.', 'Copy this code and enter it on the other device. It also works as a backup.'],
+  move: ['Kod sandaran', 'Backup code'], moveDesc: ['Salin kod ini dan masukkan di peranti lain. Simpan juga sebagai sandaran: iPhone dan iPad boleh memadam bintang dan syiling jika permainan tidak dibuka selama seminggu.', 'Copy this code and enter it on the other device. Keep it as a backup too: iPhones and iPads can erase stars and coins if the game is not opened for a week.'],
+  backup: ['Ibu bapa: salin kod sandaran supaya bintang tidak hilang', 'Parents: copy the backup code so the stars are not lost'],
   copy: ['Salin kod', 'Copy code'], copied: ['Kod disalin', 'Code copied'], copyFail: ['Tekan lama pada kod untuk salin', 'Press and hold the code to copy it'],
   load: ['Masukkan kod', 'Enter a code'], loadBtn: ['Tambah daripada kod', 'Add from code'], badCode: ['Kod itu tidak lengkap atau salah. Salin semula keseluruhan kod.', 'That code is incomplete or wrong. Copy the whole code again.'],
   full: ['Maksimum 8 pemain', 'Up to 8 players'],
@@ -47,7 +48,7 @@ const WORLDS = [
   { glyph: 'm²', cls: 'w4', name: ['Ukuran & Ruang', 'Measurement & Space'] }
 ];
 const Y1_DATA = { glyph: '●●○', cls: 'w2', name: ['Piktograf', 'Pictographs'] }; // Year 1 (KP2027) has no fractions
-const world = (y, w) => (y === 1 && w === 2 ? Y1_DATA : y < 4 && w === 4 ? { ...WORLDS[3], glyph: 'cm' } : WORLDS[w - 1]);
+const world = (y, w) => (y === 1 && w === 2 ? Y1_DATA : y === 2 && w === 2 ? { ...WORLDS[1], name: ['Pecahan & Perpuluhan', 'Fractions & Decimals'] } : y < 4 && w === 4 ? { ...WORLDS[3], glyph: 'cm' } : WORLDS[w - 1]);
 const units = s => s.replace(/(\d) (?=(?:[mck]?m|k?g|m?l)\b)/g, '$1\u00A0'); // keep "4 m" on one line
 const worldName = (y, w) => (w === 'mix' ? t('mix') : world(y, w).name[L()]);
 const RANKS = [[0, 'Kancil kecil', 'Little kancil'], [6, 'Pelompat', 'Hopper'], [18, 'Penyeberang sungai', 'River crosser'], [36, 'Kancil bijak', 'Clever kancil'], [60, 'Raja sungai', 'King of the river']];
@@ -143,7 +144,7 @@ const screens = {
     return `<section class="card narrow win"><div class="far">${Art.kancil(me().eq)}</div><h1>${t('done')}</h1>
       <p>${t('year')} ${y} · ${worldName(y, w)}</p><div class="bigstars">${starText(stars)}</div>
       <p class="sum"><b>${first}/${Q.RUN}</b> ${t('firstTry')}<br><b>+${coins}</b> ${t('coins')}</p>
-      <div class="row"><a class="btn big" href="#play/${k}">${t('practise')}</a><a class="btn alt" href="#home">${t('other')}</a><a class="btn alt" href="#shop">${t('shop')}</a></div></section>`;
+      <div class="row"><a class="btn big" href="#play/${k}">${t('practise')}</a><a class="btn alt" href="#home">${t('other')}</a><a class="btn alt" href="#shop">${t('shop')}</a></div><p><a class="over" href="#players">${t('backup')}</a></p></section>`;
   },
 
   shop() {

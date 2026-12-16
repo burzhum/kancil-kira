@@ -105,7 +105,7 @@ main.v-play { max-width: 760px; }
 @keyframes snap { 20%, 60% { transform: translate(-5px, -4px) rotate(-5deg); } 40%, 80% { transform: translate(5px, 0) rotate(4deg); } }
 
 /* Finish */
-.win { text-align: center; } .win .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.win { text-align: center; } .win .over { display: inline-block; margin-top: 18px; } .win .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .far { margin: -30px -30px 20px; background: linear-gradient(#BFE9EE 78%, #6DB65B 78%); border-radius: var(--r) var(--r) 0 0; padding-top: 18px; } .far .kancil { width: 170px; display: block; margin: auto; padding-bottom: 14px; }
 .bigstars .stars i { font-size: 3.2rem; line-height: 1.2; } .sum { margin: 6px 0 22px; font-size: 1.1rem; }
 

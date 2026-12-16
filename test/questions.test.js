@@ -47,6 +47,26 @@ test('Year 1 stays inside the KP2027 limits', () => {
   }
 });
 
+test('Years 2-6 stay inside the limits of their KPM documents', () => {
+  const max = { 2: 1e3, 3: 1e4, 4: 1e5, 5: 1e6, 6: 1e7 };
+  const firstYear = { 'Operasi bergabung': 3, 'Pecahan setara': 3, Anu: 4, 'Genap dan ganjil': 4, 'Nombor bercampur': 4, 'Sistem 24 jam': 4, Perimeter: 4, Luas: 4, 'Isi padu': 4, Koordinat: 4, 'Kaedah unitari': 4,
+    'Nombor perdana': 5, Kurungan: 5, 'Min (purata)': 5, Mod: 5, Median: 5, Julat: 5, Nisbah: 5,
+    Diskaun: 6, 'Untung dan rugi': 6, Simpanan: 6, Dividen: 6, 'Cukai perkhidmatan': 6, 'Zon masa': 6, Bulatan: 6, Skala: 6, 'Carta pai': 6, Kebolehjadian: 6, 'Nombor gubahan': 6, Juta: 6 };
+  for (const { at, q } of all) {
+    const y = +at[1], en = q.q.en, where = at + en;
+    if (y === 1) continue;
+    const nums = (en.replace(/(\d)\s(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g) || []).map(Number);
+    assert.ok(nums.concat(q.kind === 'num' ? q.answer : 0).every(x => x <= max[y]), where);
+    assert.ok(!(firstYear[q.topic.bm] > y), where);
+    if (en.includes('%')) assert.ok(y >= 3, where);
+    if (y < 5) assert.ok(!(/[+−]/.test(en) && /[×÷]/.test(en)) && !/\d\/\d+ [×÷]/.test(en), where);
+    if (y < 6) assert.ok(!/÷ \d+\/\d|[×÷] 0\.\d/.test(en), where);
+    if (y === 2) assert.ok(!/of \d|\d\.\d [+−]/.test(en), where);
+    if (y === 3 && q.topic.bm === 'Perpuluhan') assert.ok(q.answer < 1 && nums.every(x => x < 1), where);
+    if (y <= 3) for (const m of en.matchAll(/\d\/(\d+)/g)) assert.ok(+m[1] <= 10 || +m[1] === 100, where);
+  }
+});
+
 test('correct option is spread over A-D', () => {
   const c = [0, 0, 0, 0], m = all.filter(a => a.q.kind === 'mcq');
   m.forEach(a => c[a.q.answer]++);

@@ -150,8 +150,8 @@
       ['Banding digit selepas titik perpuluhan.', 'Compare the digit after the decimal point.'], String(b), w.filter(x => x !== b).map(String));
   };
   const decAdd = (dp, max, minus) => () => {
-    const f = 10 ** dp; let a = rnd(1, max * f), b = rnd(1, max * f);
-    if (minus && a === b) a++;
+    const f = 10 ** dp, top = Math.round(max * f); let a = rnd(1, top), b = rnd(1, top);
+    if (minus && a === b) a = a > 1 ? a - 1 : 2;
     if (minus && a < b) [a, b] = [b, a];
     return N(DE, `${(a / f).toFixed(dp)} ${minus ? '−' : '+'} ${(b / f).toFixed(dp)} = ?`,
       ['Pastikan titik perpuluhan sebaris, kemudian kira macam biasa.', 'Line up the decimal points, then work as usual.'], (minus ? a - b : a + b) / f);
@@ -167,12 +167,12 @@
       ok, [a / 1000, a / 100, a / 10, a, a * 10].map(n).filter(s => s !== ok));
   };
   const equiv = () => {
-    const list = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5]], [a, b] = pick(list), k = rnd(2, 5);
+    const list = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5]], [a, b] = pick(list), k = rnd(2, Math.floor(10 / b));
     return M(['Pecahan setara', 'Equivalent fractions'], [`Pecahan manakah sama nilai dengan ${a * k}/${b * k}?`, `Which fraction equals ${a * k}/${b * k}?`],
       [`Bahagi nombor atas dan bawah dengan nombor yang sama. Cuba ${k}.`, `Divide the top and bottom by the same number. Try ${k}.`], `${a}/${b}`, list.map(f => f.join('/')));
   };
   const fracAdd = () => {
-    const d = pick([5, 7, 9, 11]), a = rnd(1, d - 2), b = rnd(1, d - 1 - a), ok = `${a + b}/${d}`;
+    const d = pick([5, 7, 9]), a = rnd(1, d - 2), b = rnd(1, d - 1 - a), ok = `${a + b}/${d}`;
     return M(FR, `${a}/${d} + ${b}/${d} = ?`, ['Penyebut (bawah) sudah sama, jadi ia kekal. Tambah pengangka (atas) sahaja.', 'The bottoms already match, so they stay. Add only the tops.'],
       ok, [`${a + b}/${2 * d}`, `${a + b + 1}/${d}`, `${a + b}/${d + 1}`, `${a + b - 1}/${d}`]);
   };
@@ -201,7 +201,7 @@
     const a = rnd(1, 4), b = rnd(a + 1, 7), c = rnd(1, 4), d = rnd(c + 1, 7), s = (x, y) => { const g = gcd(x, y); return `${x / g}/${y / g}`; };
     return M(FR, [`${a}/${b} × ${c}/${d} = ? (bentuk termudah)`, `${a}/${b} × ${c}/${d} = ? (simplest form)`],
       ['Darab atas dengan atas, bawah dengan bawah. Kemudian permudahkan.', 'Multiply top by top and bottom by bottom. Then simplify.'],
-      s(a * c, b * d), [s(a + c, b + d), s(a * d, b * c), s(a * c, b + d), s(a * c + 1, b * d), s(a + c, b * d), s(a * c, b * d + 1)]);
+      s(a * c, b * d), [s(a + c, b + d), s(a * d, b * c), s(a * c, b + d), s(a * c + 1, b * d), s(a + c, b * d), s(a * c, b * d + 1), s(a * c, b * d + 2), s(a * c, b * d + 3)].filter(x => !/\/1$/.test(x)));
   };
   const fracDiv = () => {
     const d = rnd(2, 8), k = rnd(2, 9);
@@ -220,12 +220,12 @@
   const change = (notes, sen) => () => {
     const a = pick(notes), b = sen ? rnd(10, a * 10 - 5) / 10 : rnd(1, a - 1), x = pick(THINGS);
     return N(MO, [`Kamu ada ${rm(a)}. Kamu beli ${x[0]} berharga ${rm(b)}. Berapa RM bakinya?`, `You have ${rm(a)}. You buy ${x[1]} for ${rm(b)}. How much change do you get, in RM?`],
-      [`Kira naik dari ${rm(b)} sampai ${rm(a)}.`, `Count up from ${rm(b)} to ${rm(a)}.`], a - b);
+      [`Kira ke depan dari ${rm(b)} sampai ${rm(a)}.`, `Count up from ${rm(b)} to ${rm(a)}.`], a - b);
   };
-  const moneyMul = sen => () => {
-    const p = rnd(2, 12) + (sen ? pick([0.2, 0.5, 0.3, 0.8]) : 0), k = rnd(3, 9), x = pick(EACH);
-    return N(MO, [`${x[0]} berharga ${rm(p)}. Berapa RM untuk ${k}?`, `${x[1]} costs ${rm(p)}. How much do ${k} cost, in RM?`],
-      ['Darab ringgit dulu, kemudian darab sen, dan tambah kedua-duanya.', 'Multiply the ringgit, then the sen, and add them together.'], p * k);
+  const moneyMul = (sen, max = 12) => () => {
+    const p = rnd(2, max) + (sen ? pick([0.2, 0.5, 0.3, 0.8]) : 0), k = rnd(3, 9), x = pick(EACH);
+    return N(MO, [`${x[0]} berharga ${rm(p)}. Berapa RM harga ${k} ${x[0].split(' ')[0].slice(2)}?`, `${x[1]} costs ${rm(p)}. How much do ${k} cost, in RM?`],
+      sen ? ['Darab ringgit dulu, kemudian darab sen, dan tambah kedua-duanya.', 'Multiply the ringgit, then the sen, and add them together.'] : [`Darab ${p} dengan ${k}.`, `Multiply ${p} by ${k}.`], p * k);
   };
   const clock = step => () => {
     const h = rnd(1, 12), m = rnd(0, 60 / step - 1) * step, next = h % 12 + 1, face = (x, y) => x + ':' + pad(y);
@@ -246,7 +246,7 @@
   };
   const endTime = () => {
     const s = rnd(7 * 12, 20 * 12) * 5, d = rnd(5, 22) * 5, e = s + d;
-    return M(TI, [`Latihan sukan mula pukul ${t12(s)[0]} dan berlangsung selama ${d} minit. Pukul berapa tamat?`, `Sports practice starts at ${t12(s)[1]} and lasts ${d} minutes. When does it end?`],
+    return M(TI, [`Latihan sukan bermula pukul ${t12(s)[0]} dan berlangsung selama ${d} minit. Pukul berapa tamat?`, `Sports practice starts at ${t12(s)[1]} and lasts ${d} minutes. When does it end?`],
       ['Lompat ke jam penuh seterusnya dulu, kemudian tambah baki minit.', 'Jump to the next full hour first, then add the minutes left.'],
       t12(e), [t12(e + 10), t12(e - 10), t12(e + 60), t12(e - 60), t12(e + 30)]);
   };
@@ -287,12 +287,9 @@
     return M(SH, ['Apakah nama bentuk ini?', 'What is this shape called?'], ['Kira bilangan sisinya. Adakah semua sisi sama panjang?', 'Count its sides. Are they all the same length?'],
       SHAPES[k], Object.values(SHAPES), { visual: { t: 'shape', k } });
   };
-  const sides = () => {
-    const [s, x] = pick([[['segi tiga', 'triangle'], 3], [['segi empat sama', 'square'], 4], [['segi empat tepat', 'rectangle'], 4], [['pentagon', 'pentagon'], 5], [['heksagon', 'hexagon'], 6]]);
-    return N(SH, [`Berapakah bilangan sisi sebuah ${s[0]}?`, `How many sides does a ${s[1]} have?`], ['Lukis bentuk itu di atas kertas dan kira garis lurusnya.', 'Draw it on paper and count the straight lines.'], x);
-  };
-  const solids = () => {
-    const [s, f, e, v] = pick([[['kubus', 'cube'], 6, 12, 8], [['kuboid', 'cuboid'], 6, 12, 8], [['piramid tapak segi empat', 'square pyramid'], 5, 8, 5], [['prisma segi tiga', 'triangular prism'], 5, 9, 6]]);
+  const solids = prism => () => {
+    const list = [[['kubus', 'cube'], 6, 12, 8], [['kuboid', 'cuboid'], 6, 12, 8], [['piramid tapak segi empat sama', 'square pyramid'], 5, 8, 5]];
+    const [s, f, e, v] = pick(prism ? [...list, [['prisma segi tiga', 'triangular prism'], 5, 9, 6]] : list);
     const [w, x] = pick([[['permukaan rata', 'flat faces'], f], [['tepi', 'edges'], e], [['bucu', 'corners (vertices)'], v]]);
     return N(['Bentuk 3D', '3D shapes'], [`Berapakah bilangan ${w[0]} sebuah ${s[0]}?`, `How many ${w[1]} does a ${s[1]} have?`],
       ['Cari kotak atau bongkah yang sama bentuk di rumah, kemudian kira sambil sentuh.', 'Find a box or block with that shape at home and count while touching it.'], x);
@@ -303,7 +300,7 @@
   };
   const measureAdd = (u, max) => () => {
     const a = rnd(2, max), b = rnd(2, max);
-    const [x, y] = { cm: ['Sebatang kayu panjangnya', 'One stick is'], g: ['Sebiji buah beratnya', 'One fruit weighs'], ml: ['Sebuah cawan mengandungi air', 'One cup holds'] }[u];
+    const [x, y] = { cm: ['Sebatang kayu panjangnya', 'One stick is'], g: ['Jisim sebiji buah ialah', 'One fruit has a mass of'], ml: ['Sebuah cawan mengandungi air', 'One cup holds'] }[u];
     return N(ME, [`${x} ${a} ${u} dan satu lagi ${b} ${u}. Berapa ${u} jumlahnya?`, `${y} ${a} ${u} and another ${b} ${u}. What is the total in ${u}?`], ['Unit sudah sama, jadi terus tambah.', 'The units already match, so just add.'], a + b);
   };
   const convert = (list, dec) => () => {
@@ -312,7 +309,7 @@
       ? N(ME, `${x} ${big} = __ ${small}`, [`1 ${big} = ${n(f)} ${small}. Unit besar ke unit kecil: darab.`, `1 ${big} = ${n(f)} ${small}. Big unit to small unit: multiply.`], x * f)
       : N(ME, `${n(r2(x * f))} ${small} = __ ${big}`, [`1 ${big} = ${n(f)} ${small}. Unit kecil ke unit besar: bahagi.`, `1 ${big} = ${n(f)} ${small}. Small unit to big unit: divide.`], x);
   };
-  const UNITS = [['m', 'cm', 100], ['kg', 'g', 1000], ['l', 'ml', 1000], ['cm', 'mm', 10]], KM = [...UNITS, ['km', 'm', 1000]];
+  const M_CM = ['m', 'cm', 100], KG_G = ['kg', 'g', 1000], L_ML = ['l', 'ml', 1000], CM_MM = ['cm', 'mm', 10], KM_M = ['km', 'm', 1000];
   const perimeter = () => {
     const h = rnd(2, 12), w = h + rnd(1, 6);
     return N(['Perimeter', 'Perimeter'], [`Kebun berbentuk segi empat tepat, panjang ${w} m dan lebar ${h} m. Berapa meter pagar untuk mengelilinginya?`, `A rectangular garden is ${w} m long and ${h} m wide. How many metres of fence go all the way around?`],
@@ -342,7 +339,7 @@
   const average = () => {
     const k = pick([3, 4]), m = rnd(15, 40), a = Array.from({ length: k - 1 }, () => m + rnd(-4, 4)), last = m * k - a.reduce((x, y) => x + y, 0);
     const l = [...a, last].join(', ');
-    return N(['Purata', 'Average'], [`Berapakah purata bagi ${l}?`, `What is the average of ${l}?`], [`Tambah semua, kemudian bahagi dengan ${k}.`, `Add them all, then divide by ${k}.`], m);
+    return N(['Min (purata)', 'Mean (average)'], [`Berapakah min (purata) bagi ${l}?`, `What is the mean (average) of ${l}?`], [`Tambah semua, kemudian bahagi dengan ${k}.`, `Add them all, then divide by ${k}.`], m);
   };
   const ratio = () => {
     const a = rnd(1, 5), b = rnd(a + 1, 7), k = rnd(2, 8);
@@ -350,22 +347,18 @@
     return N(['Nisbah', 'Ratio'], [`Nisbah guli merah kepada guli biru ialah ${a} : ${b}. Jika ada ${a * k} guli merah, berapa guli biru?`, `The ratio of red to blue marbles is ${a} : ${b}. If there are ${a * k} red marbles, how many are blue?`],
       [`${a} darab berapa jadi ${a * k}? Darab ${b} dengan nombor yang sama.`, `${a} times what makes ${a * k}? Multiply ${b} by the same number.`], b * k);
   };
-  const LIKELY = [['Mustahil', 'Impossible'], ['Kecil kemungkinan', 'Unlikely'], ['Sama kemungkinan', 'Equally likely'], ['Pasti', 'Certain']];
+  const LIKELY = [['Mustahil', 'Impossible'], ['Kecil kemungkinan', 'Unlikely'], ['Sama kemungkinan', 'Equally likely'], ['Besar kemungkinan', 'Likely'], ['Pasti', 'Certain']];
   const chance = () => {
     const [q, i] = pick([[['Guli merah diambil dari beg yang hanya ada guli biru.', 'You take a red marble from a bag with only blue marbles.'], 0],
-      [['Guli biru diambil dari beg yang hanya ada guli biru.', 'You take a blue marble from a bag with only blue marbles.'], 3],
+      [['Guli biru diambil dari beg yang hanya ada guli biru.', 'You take a blue marble from a bag with only blue marbles.'], 4],
       [['Syiling dilambung dan menunjukkan gambar.', 'A tossed coin lands on heads.'], 2],
       [['Dadu biasa dibaling dan dapat nombor 6.', 'You roll a normal dice and get a 6.'], 1],
       [['Dadu biasa dibaling dan dapat nombor 7.', 'You roll a normal dice and get a 7.'], 0],
       [['Dadu biasa dibaling dan dapat nombor genap.', 'You roll a normal dice and get an even number.'], 2],
-      [['Dadu biasa dibaling dan dapat nombor kurang daripada 7.', 'You roll a normal dice and get a number less than 7.'], 3]]);
+      [['Dadu biasa dibaling dan dapat nombor kurang daripada 7.', 'You roll a normal dice and get a number less than 7.'], 4],
+      [['Dadu biasa dibaling dan dapat nombor lebih daripada 1.', 'You roll a normal dice and get a number more than 1.'], 3]]);
     return M(['Kebolehjadian', 'Probability'], [`${q[0]} Apakah kebolehjadiannya?`, `${q[1]} How likely is this?`],
       ['Senaraikan semua yang boleh berlaku. Berapa banyak yang sepadan?', 'List everything that could happen. How many of those match?'], LIKELY[i], LIKELY);
-  };
-  const triAngle = () => {
-    const a = rnd(5, 16) * 5, b = rnd(5, 16) * 5;
-    return N(['Sudut', 'Angles'], [`Dua sudut sebuah segi tiga ialah ${a}° dan ${b}°. Berapa darjah sudut ketiga?`, `Two angles of a triangle are ${a}° and ${b}°. How many degrees is the third angle?`],
-      ['Jumlah ketiga-tiga sudut segi tiga ialah 180°.', 'The three angles of a triangle add up to 180°.'], 180 - a - b);
   };
   const diameter = () => {
     const r = rnd(2, 25), up = Math.random() < 0.5;
@@ -425,45 +418,208 @@
   };
   const FRUIT = [['Durian', 'Durians'], ['Betik', 'Papayas'], ['Manggis', 'Mangosteens'], ['Tembikai', 'Watermelons'], ['Nanas', 'Pineapples'], ['Rambutan', 'Rambutans']];
   const PI = ['Piktograf', 'Pictographs'];
-  const picto = kind => () => {
+  const picto = (kind, bars) => () => {
     const names = shuffle(FRUIT).slice(0, 4), c = shuffle([1, 2, 3, 4, 5, 6, 7]).slice(0, 4), key = pick([1, 10]);
-    const visual = { t: 'picto', key, rows: names.map((x, i) => ({ name: two(x), c: c[i] })) }, [i, j] = shuffle([0, 1, 2, 3]);
-    const hint = [`Lihat petunjuk: 1 bulatan = ${key} biji. Kira bulatan, kemudian kira dalam gandaan ${key}.`, `Check the key: 1 circle = ${key} fruits. Count the circles, then count in ${key}s.`];
-    if (kind === 'read') return N(PI, [`Berapa biji ${names[i][0].toLowerCase()} dijual?`, `How many ${names[i][1].toLowerCase()} were sold?`], hint, c[i] * key, { visual });
+    const topic = bars ? ['Carta palang', 'Bar charts'] : PI, visual = { t: bars ? 'chart' : 'picto', key, rows: names.map((x, i) => ({ name: two(x), c: c[i] })) }, [i, j] = shuffle([0, 1, 2, 3]);
+    const hint = bars ? ['Cari hujung bar, kemudian baca nombor di bawahnya.', 'Find the end of the bar, then read the number below it.'] : key === 1 ? ['Lihat petunjuk: 1 bulatan = 1 biji. Kira bulatan satu demi satu.', 'Check the key: 1 circle = 1 fruit. Count the circles one by one.'] : [`Lihat petunjuk: 1 bulatan = ${key} biji. Kira bulatan, kemudian kira dalam gandaan ${key}.`, `Check the key: 1 circle = ${key} fruits. Count the circles, then count in ${key}s.`];
+    if (kind === 'read') return N(topic, [`Berapa biji ${names[i][0].toLowerCase()} dijual?`, `How many ${names[i][1].toLowerCase()} were sold?`], hint, c[i] * key, { visual });
     if (kind === 'diff') { const [p, q] = c[i] > c[j] ? [i, j] : [j, i];
-      return N(PI, [`${names[p][0]} dijual lebih berapa biji daripada ${names[q][0].toLowerCase()}?`, `How many more ${names[p][1].toLowerCase()} than ${names[q][1].toLowerCase()} were sold?`], hint, (c[p] - c[q]) * key, { visual }); }
+      return N(topic, [`${names[p][0]} dijual lebih berapa biji daripada ${names[q][0].toLowerCase()}?`, `How many more ${names[p][1].toLowerCase()} than ${names[q][1].toLowerCase()} were sold?`], hint, (c[p] - c[q]) * key, { visual }); }
     const most = Math.random() < 0.5, x = names[c.indexOf(most ? Math.max(...c) : Math.min(...c))];
-    return M(PI, most ? ['Buah manakah paling banyak dijual?', 'Which fruit was sold the most?'] : ['Buah manakah paling sedikit dijual?', 'Which fruit was sold the least?'],
-      ['Banding panjang barisan bulatan.', 'Compare how long the rows of circles are.'], x, names, { visual });
+    return M(topic, most ? ['Buah manakah paling banyak dijual?', 'Which fruit was sold the most?'] : ['Buah manakah paling sedikit dijual?', 'Which fruit was sold the least?'],
+      bars ? ['Banding panjang bar.', 'Compare how long the bars are.'] : ['Banding panjang barisan bulatan.', 'Compare how long the rows of circles are.'], x, names, { visual });
   };
 
-  /* ---------- Years 1-6, each with worlds 1-4 ---------- */
-  const SMALL = [[1, 3], [2, 3], [1, 5], [2, 5], [3, 5], [4, 5], [3, 8], [5, 8], [1, 6], [5, 6]];
+  /* ---------- Added after comparing Years 2-6 with the KPM documents ---------- */
+  const biggestFrac = () => {
+    const d = pick([5, 6, 8, 10]), w = shuffle(Array.from({ length: d - 1 }, (_, i) => i + 1)).slice(0, 4), b = Math.max(...w);
+    return M(FR, ['Pecahan manakah yang paling besar?', 'Which fraction is the biggest?'],
+      ['Nombor bawah sama, jadi saiz setiap bahagian sama. Banding nombor atas.', 'The bottom numbers match, so the parts are the same size. Compare the top numbers.'], `${b}/${d}`, w.filter(x => x !== b).map(x => `${x}/${d}`));
+  };
+  const barDecimal = () => {
+    const a = rnd(1, 9);
+    return N(DE, ['Bar ini ada 10 petak. Tulis bahagian berwarna sebagai perpuluhan.', 'This bar has 10 blocks. Write the coloured part as a decimal.'],
+      ['Setiap petak ialah 0.1.', 'Each block is 0.1.'], a / 10, { visual: { t: 'bar', n: a, d: 10 } });
+  };
+  const moneyShare = (max, sen) => () => {
+    const k = rnd(2, 10), p = rnd(2, max) + (sen ? pick([0.1, 0.2, 0.5, 0.8]) : 0);
+    return N(MO, [`Harga ${k} keping tiket ialah ${rm(p * k)}. Berapa RM harga sekeping tiket?`, `${k} tickets cost ${rm(p * k)}. How much is one ticket, in RM?`],
+      [`Bahagi jumlah harga dengan ${k}.`, `Divide the total price by ${k}.`], p);
+  };
+  const moneyMix = () => {
+    const k = rnd(2, 6), p = rnd(2, 12) + pick([0, 0.2, 0.5, 0.8]);
+    return N(MO, [`Kamu beli ${k} keping tiket pada harga ${rm(p)} sekeping dan bayar RM100. Berapa RM bakinya?`, `You buy ${k} tickets at ${rm(p)} each and pay RM100. How much change do you get, in RM?`],
+      [`Cari harga ${k} keping tiket dulu, kemudian tolak daripada RM100.`, `Find the cost of ${k} tickets first, then subtract it from RM100.`], 100 - k * p);
+  };
+  const THING_UNITS = [[['panjang sebatang pensel', 'the length of a pencil'], 0, 'cm'], [['tinggi sebuah rumah', 'the height of a house'], 0, 'm'], [['jisim seguni beras', 'the mass of a sack of rice'], 1, 'kg'],
+    [['jisim sekeping biskut', 'the mass of a biscuit'], 1, 'g'], [['isi padu air dalam sebuah baldi', 'the volume of water in a bucket'], 2, 'l'], [['isi padu ubat dalam sebatang sudu', 'the volume of medicine in a spoon'], 2, 'ml']];
+  const whichUnit = () => {
+    const [x, i, u] = pick(THING_UNITS), opts = ['cm', 'kg', 'ml', ['jam', 'hours']];
+    opts[i] = u;
+    return M(ME, [`Unit manakah yang sesuai untuk menyatakan ${x[0]}?`, `Which unit suits ${x[1]}?`],
+      ['Panjang: cm dan m. Jisim: g dan kg. Isi padu cecair: ml dan l.', 'Length: cm and m. Mass: g and kg. Liquid volume: ml and l.'], opts[i], opts);
+  };
+  const HUND = ['Peratus bermaksud "daripada 100". 7 daripada 100 = 7/100 = 0.07 = 7%.', 'Percent means "out of 100". 7 out of 100 = 7/100 = 0.07 = 7%.'];
+  const hundredths = () => {
+    const k = rnd(11, 99);
+    return pick([() => N(PE, [`Tukar ${k}/100 kepada peratus. Jawapan: __%`, `Change ${k}/100 to a percentage. Answer: __%`], HUND, k),
+      () => N(PE, [`Tukar ${k / 100} kepada peratus. Jawapan: __%`, `Change ${k / 100} to a percentage. Answer: __%`], HUND, k),
+      () => N(PE, [`Tulis ${k}% sebagai perpuluhan.`, `Write ${k}% as a decimal.`], HUND, k / 100)])();
+  };
+  const gridPercent = () => {
+    const k = rnd(1, 9) * 10 + rnd(0, 9);
+    return N(PE, ['Berapa peratus petak seratus ini berwarna? Jawapan: __%', 'What percentage of this hundred grid is coloured? Answer: __%'],
+      ['Satu baris penuh ialah 10%. Kira baris penuh dulu, kemudian petak yang lebih.', 'One full row is 10%. Count the full rows first, then the extra squares.'], k, { visual: { t: 'hundred', n: k } });
+  };
+  const polygon = () => {
+    const [s, x] = pick([[['pentagon', 'pentagon'], 5], [['heksagon', 'hexagon'], 6], [['heptagon', 'heptagon'], 7], [['oktagon', 'octagon'], 8]]), side = Math.random() < 0.5;
+    return N(SH, [`Berapakah bilangan ${side ? 'sisi' : 'paksi simetri'} sebuah ${s[0]} sekata?`, `How many ${side ? 'sides' : 'lines of symmetry'} does a regular ${s[1]} have?`],
+      ['Penta = 5, heksa = 6, hepta = 7, okta = 8. Bilangan paksi simetri poligon sekata sama dengan bilangan sisinya.', 'Penta = 5, hexa = 6, hepta = 7, octa = 8. A regular polygon has as many lines of symmetry as sides.'], x);
+  };
+  const oddEven = digits => () => {
+    const even = Math.random() < 0.5, v = odd => rnd(10 ** (digits - 1) / 2, 5 * 10 ** (digits - 1) - 1) * 2 + (odd ? 1 : 0);
+    return M(['Genap dan ganjil', 'Odd and even'], [`Nombor manakah nombor ${even ? 'genap' : 'ganjil'}?`, `Which of these is an ${even ? 'even' : 'odd'} number?`],
+      ['Lihat digit terakhir sahaja. 0, 2, 4, 6, 8 = genap.', 'Look only at the last digit. 0, 2, 4, 6, 8 = even.'], n(v(!even)), [1, 2, 3, 4, 5, 6].map(() => n(v(even))));
+  };
+  const LTR = ['Kira dari kiri ke kanan, satu operasi demi satu.', 'Work from left to right, one step at a time.'];
+  const addSub = max => () => {
+    const a = rnd(max / 10, max / 2 - 1), b = rnd(max / 100, max / 2 - 1), c = rnd(max / 100, a + b - 1);
+    return N(['Operasi bergabung', 'Mixed operations'], `${n(a)} + ${n(b)} − ${n(c)} = ?`, LTR, a + b - c);
+  };
+  const mulDiv = () => {
+    const a = rnd(12, 400), c = rnd(2, 9), k = rnd(2, 5);
+    return N(['Operasi bergabung', 'Mixed operations'], `${a} × ${c * k} ÷ ${c} = ?`, LTR, a * k);
+  };
+  const UN = ['Anu', 'Unknowns'], ask = s => [`${s}. Berapakah nilai x?`, `${s}. What is the value of x?`];
+  const unknownAdd = () => {
+    const x = rnd(5, 60), b = rnd(5, 39);
+    return Math.random() < 0.5 ? N(UN, ask(`x + ${b} = ${x + b}`), [`Fikir terbalik: ${x + b} tolak ${b}.`, `Think backwards: ${x + b} take away ${b}.`], x)
+      : N(UN, ask(`${x + b} − x = ${b}`), [`Cari beza antara ${x + b} dan ${b}.`, `Find the difference between ${x + b} and ${b}.`], x);
+  };
+  const unknownMul = () => {
+    const x = rnd(11, 90), b = rnd(3, 12);
+    return Math.random() < 0.5 ? N(UN, ask(`x × ${b} = ${n(x * b)}`), [`Fikir terbalik: ${n(x * b)} bahagi ${b}.`, `Think backwards: ${n(x * b)} divided by ${b}.`], x)
+      : N(UN, ask(`x ÷ ${b} = ${x}`), [`Fikir terbalik: ${x} darab ${b}.`, `Think backwards: ${x} times ${b}.`], x * b);
+  };
+  // [bm, en singular, en plural]
+  const HOUR = ['jam', 'hour', 'hours'], DAY = ['hari', 'day', 'days'], YEAR = ['tahun', 'year', 'years'], CENT = ['abad', 'century', 'centuries'], MON = ['bulan', 'month', 'months'];
+  const timeUnits = () => {
+    const [big, small, f] = pick([[DAY, HOUR, 24], [['minggu', 'week', 'weeks'], DAY, 7], [YEAR, MON, 12], [['dekad', 'decade', 'decades'], YEAR, 10], [CENT, YEAR, 100]]), x = rnd(2, 9);
+    const hint = [`1 ${big[0]} = ${f} ${small[0]}.`, `1 ${big[1]} = ${f} ${small[2]}.`];
+    return Math.random() < 0.5 ? N(TI, [`${x} ${big[0]} = __ ${small[0]}`, `${x} ${big[2]} = __ ${small[2]}`], hint, x * f)
+      : N(TI, [`${x * f} ${small[0]} = __ ${big[0]}`, `${x * f} ${small[2]} = __ ${big[2]}`], hint, x);
+  };
+  const timeParts = () => {
+    const [big, small, f] = pick([[HOUR, ['minit', 'minute', 'minutes'], 60], [DAY, HOUR, 24], [YEAR, MON, 12], [CENT, YEAR, 100]]);
+    const w = rnd(0, 4), [a, b] = pick([[1, 2], [1, 4], [3, 4]]), v = w + a / b, s = w && Math.random() < 0.5 ? String(v) : (w ? w + ' ' : '') + `${a}/${b}`;
+    return N(TI, [`${s} ${big[0]} = __ ${small[0]}`, `${s} ${big[w ? 2 : 1]} = __ ${small[2]}`], [`1 ${big[0]} = ${f} ${small[0]}. Darab ${f} dengan ${s}.`, `1 ${big[1]} = ${f} ${small[2]}. Multiply ${f} by ${s}.`], v * f);
+  };
+  const decMixed = () => {
+    const a = rnd(200, 4000), b = rnd(100, 3000), c = rnd(100, a + b - 1), d = x => (x / 100).toFixed(2);
+    return N(DE, `${d(a)} + ${d(b)} − ${d(c)} = ?`, ['Pastikan titik perpuluhan sebaris. Kira dari kiri ke kanan.', 'Line up the decimal points. Work from left to right.'], (a + b - c) / 100);
+  };
+  const areaTwo = () => {
+    const s = rnd(2, 9), w = s + rnd(1, 8), h = rnd(2, 9);
+    return N(['Luas', 'Area'], [`Segi empat tepat ${w} cm × ${h} cm dicantum dengan segi empat sama bersisi ${s} cm. Berapa cm² luas keseluruhannya?`, `A rectangle of ${w} cm × ${h} cm is joined to a square with sides of ${s} cm. What is the total area in cm²?`],
+      ['Cari luas setiap bentuk dulu, kemudian tambah.', 'Find the area of each shape first, then add.'], w * h + s * s);
+  };
+  const volumeTwo = () => {
+    const a = rnd(3, 10), b = rnd(2, 6), c = rnd(2, 5), s = rnd(2, 5);
+    return N(['Isi padu', 'Volume'], [`Kuboid ${a} cm × ${b} cm × ${c} cm dicantum dengan kubus bersisi ${s} cm. Berapa cm³ isi padu keseluruhannya?`, `A cuboid of ${a} cm × ${b} cm × ${c} cm is joined to a cube with sides of ${s} cm. What is the total volume in cm³?`],
+      ['Cari isi padu setiap bentuk dulu, kemudian tambah.', 'Find the volume of each solid first, then add.'], a * b * c + s ** 3);
+  };
+  const stats = () => {
+    const four = shuffle(Array.from({ length: 20 }, (_, i) => i + 3)).slice(0, 4), m = four[0], set = [...four, m], up = [...set].sort((x, y) => x - y), l = shuffle(set).join(', ');
+    return pick([() => N(['Mod', 'Mode'], [`Apakah mod bagi ${l}?`, `What is the mode of ${l}?`], ['Mod ialah nilai yang paling kerap muncul.', 'The mode is the value that appears most often.'], m),
+      () => N(['Median', 'Median'], [`Apakah median bagi ${l}?`, `What is the median of ${l}?`], ['Susun dari kecil ke besar, kemudian ambil nilai yang di tengah.', 'Put them in order, then take the middle value.'], up[2]),
+      () => N(['Julat', 'Range'], [`Apakah julat bagi ${l}?`, `What is the range of ${l}?`], ['Julat = nilai terbesar tolak nilai terkecil.', 'Range = biggest value minus smallest value.'], up[4] - up[0])])();
+  };
+  const composite = () => {
+    const ps = [], cs = [];
+    for (let i = 5; i < 100; i += 2) (isPrime(i) ? ps : cs).push(i);
+    return M(['Nombor gubahan', 'Composite numbers'], ['Nombor manakah nombor gubahan?', 'Which of these is a composite number?'],
+      ['Nombor gubahan boleh dibahagi tepat dengan nombor lain selain 1 dan dirinya. Cuba 3, 5 dan 7.', 'A composite number divides exactly by something other than 1 and itself. Try 3, 5 and 7.'], String(pick(cs)), ps.map(String));
+  };
+  const fracMillion = () => {
+    const [a, b] = pick([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [3, 8], [5, 8], [7, 8], [3, 10], [7, 10], [9, 10]]), v = 1e6 * a / b;
+    return M(['Juta', 'Millions'], [`${a}/${b} juta sama dengan...`, `${a}/${b} million is the same as...`],
+      [`Bahagi ${n(1e6)} dengan ${b}, kemudian darab dengan ${a}.`, `Divide ${n(1e6)} by ${b}, then multiply by ${a}.`], n(v), [n(v / 10), n(v / 100), n(v * 10)]);
+  };
+  const fracFrac = () => {
+    const a = rnd(1, 4), b = rnd(a + 1, 7), c = rnd(1, 4), d = rnd(c + 1, 7), s = (x, y) => { const g = gcd(x, y); return `${x / g}/${y / g}`; }, ok = s(a * d, b * c);
+    if (/\/1$/.test(ok) || gcd(a, b) > 1 || gcd(c, d) > 1) return fracFrac();
+    return M(FR, [`${a}/${b} ÷ ${c}/${d} = ? (bentuk termudah)`, `${a}/${b} ÷ ${c}/${d} = ? (simplest form)`],
+      [`Tukar ÷ ${c}/${d} kepada × ${d}/${c}, kemudian darab.`, `Change ÷ ${c}/${d} to × ${d}/${c}, then multiply.`],
+      ok, [s(a * c, b * d), s(b * c, a * d), s(a * d + 1, b * c), s(a * d, b * c + 1), s(a * c + 1, b * d), s(a * d + 2, b * c), s(a * d, b * c + 2)].filter(x => !/\/1$/.test(x)));
+  };
+  const decDec = () => {
+    const a = rnd(11, 99), b = rnd(2, 9);
+    return Math.random() < 0.5 ? N(DE, `${(a / 10).toFixed(1)} × 0.${b} = ?`, [`Kira ${a} × ${b} dulu. Kemudian letak semula dua tempat perpuluhan.`, `Work out ${a} × ${b} first. Then put back two decimal places.`], a * b / 100)
+      : N(DE, `${(a * b / 10).toFixed(1)} ÷ 0.${b} = ?`, [`Darab kedua-dua nombor dengan 10: ${a * b} ÷ ${b}.`, `Multiply both numbers by 10: ${a * b} ÷ ${b}.`], a);
+  };
+  const decPercent = () => {
+    const k = rnd(101, 350);
+    return N(PE, [`Tukar ${k / 100} kepada peratus. Jawapan: __%`, `Change ${k / 100} to a percentage. Answer: __%`], ['1 = 100%. Darab perpuluhan dengan 100.', '1 = 100%. Multiply the decimal by 100.'], k);
+  };
+  const serviceTax = () => {
+    const p = pick([5, 6, 8, 10]), a = rnd(1, 10) * 50;
+    return N(['Cukai perkhidmatan', 'Service tax'], [`Bil sebuah restoran ialah RM${a}. Jika cukai perkhidmatan ${p}%, berapa RM cukainya?`, `A restaurant bill is RM${a}. If the service tax is ${p}%, how much is the tax in RM?`],
+      [`Cari 1% daripada RM${a}, kemudian darab dengan ${p}.`, `Find 1% of RM${a}, then multiply by ${p}.`], a * p / 100);
+  };
+  const dividend = () => {
+    const a = rnd(2, 20), r = rnd(2, 7);
+    return N(['Dividen', 'Dividends'], [`Pelaburan RM${n(a * 100)} dapat dividen ${r}% setahun. Berapa RM dividennya?`, `An investment of RM${n(a * 100)} pays a ${r}% dividend for the year. How much is the dividend in RM?`],
+      [`1% daripada RM${n(a * 100)} ialah RM${a}. Darab dengan ${r}.`, `1% of RM${n(a * 100)} is RM${a}. Multiply by ${r}.`], a * r);
+  };
+  const scale = () => {
+    const k = rnd(2, 10), d = rnd(2, 12);
+    return N(['Skala', 'Scale'], [`Pada sebuah peta, 1 cm mewakili ${k} km. Jarak dua bandar pada peta ialah ${d} cm. Berapa km jarak sebenar?`, `On a map, 1 cm stands for ${k} km. Two towns are ${d} cm apart on the map. How many km apart are they really?`],
+      [`Setiap 1 cm ialah ${k} km. Darab dengan ${d}.`, `Every 1 cm is ${k} km. Multiply by ${d}.`], k * d);
+  };
+  const ratioSimple = () => {
+    const a = rnd(1, 6), b = rnd(a + 1, 9), k = rnd(2, 6);
+    if (gcd(a, b) > 1) return ratioSimple();
+    return M(['Nisbah', 'Ratio'], [`Apakah bentuk termudah bagi nisbah ${a * k} : ${b * k}?`, `What is the simplest form of the ratio ${a * k} : ${b * k}?`],
+      [`Bahagi kedua-dua nombor dengan ${k}.`, `Divide both numbers by ${k}.`], `${a} : ${b}`, [`${b} : ${a}`, `${a} : ${b + 1}`, `${a + 1} : ${b + 1}`, `${a} : ${b + 2}`]);
+  };
+  const pieAngle = () => {
+    const [deg, f] = pick([[45, 8], [90, 4], [180, 2]]), k = rnd(3, 15);
+    return N(['Carta pai', 'Pie charts'], [`Carta pai menunjukkan haiwan kegemaran ${f * k} orang murid. Sektor kucing bersudut ${deg}°. Berapa orang murid yang suka kucing?`, `A pie chart shows the favourite animals of ${f * k} pupils. The cat sector has an angle of ${deg}°. How many pupils like cats?`],
+      [`Satu bulatan ialah 360°. ${deg}° ialah 1/${f} daripada bulatan.`, `A full circle is 360°. ${deg}° is 1/${f} of the circle.`], k);
+  };
+  const wire = () => {
+    const g = rnd(3, 30) * 5, k = rnd(3, 12);
+    return N(ME, [`Jisim 1 m dawai ialah ${g} g. Berapa g jisim ${k} m dawai yang sama?`, `1 m of wire has a mass of ${g} g. What is the mass of ${k} m of the same wire, in g?`], [`Setiap meter berjisim ${g} g. Darab dengan ${k}.`, `Every metre is ${g} g. Multiply by ${k}.`], g * k);
+  };
+
+  /* ---------- Years 1-6, each with worlds 1-4 ----------
+     Year 1: KP2027. Years 2-3: Dokumen Penjajaran KSSR Edisi 3. Years 4-6: DSKP KSSR Semakan 2017. */
+  const SMALL = [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 5], [2, 5], [3, 5], [4, 5], [3, 8], [5, 8], [1, 6], [5, 6], [7, 10]];
   const LEVELS = {
     1: [[add30, sub30, bond, sequence, tensOnes, biggest(10, 100)],
       [picto('read'), picto('most'), picto('diff')],
       [countNotes, countCoins, fullHour, hourNext, days],
       [shapeName, corners, longer, ruler]],
-    2: [[add(1000), sub(1000), mul(2, 10, 2, 10), div(2, 10, 2, 10), digitValue(3), pattern([10, 50, 100], 1000)],
-      [barFraction(SMALL), tenths, biggestDec, decAdd(1, 1), fracOf([2, 4, 5], 30, true)],
-      [moneyAdd(100), change([20, 50, 100]), clock(5), hm(4)],
-      [solids, sides, measureAdd('cm', 60), measureAdd('g', 90), measureAdd('ml', 90)]],
-    3: [[add(10000), sub(10000), mul(21, 900, 2, 9), div(2, 9, 12, 200), digitValue(4), round(10000, [1, 2, 3])],
-      [equiv, fracAdd, decAdd(2, 5), decAdd(2, 9, true), toPercent([[1, 2], [1, 4], [3, 4], [1, 10], [3, 10], [7, 10]]), barPercent],
+    2: [[add(1000), sub(1000), mul(2, 9, 2, 10), div(2, 10, 2, 9), digitValue(3), pattern([2, 5, 10, 100], 1000), round(1000, [1, 2])],
+      [barFraction(SMALL), biggestFrac, tenths, barDecimal, biggestDec],
+      [moneyAdd(100), change([20, 50, 100]), moneyMul(false, 10), moneyShare(10), clock(5)],
+      [solids(false), corners, whichUnit, ruler, picto('read', true), picto('most', true)]],
+    3: [[add(10000), sub(10000), addSub(10000), mul(21, 900, 2, 9), div(2, 9, 12, 200), digitValue(4), round(10000, [1, 2, 3])],
+      [equiv, fracAdd, decAdd(2, 0.49), decAdd(2, 0.99, true), hundredths, gridPercent],
       [moneyAdd(100, true), change([10, 20, 50], true), moneyMul(false), hm(5, true), endTime],
-      [convert(UNITS), solids, measureAdd('g', 400), measureAdd('ml', 400)]],
-    4: [[add(100000), sub(100000), mul(101, 2500, 3, 12), div(3, 12, 50, 900), digitValue(5), round(100000, [2, 3, 4]), mixed],
-      [mixedNum, fracOf([3, 4, 5, 6, 8], 80), decMul, dec10, toPercent([[1, 5], [2, 5], [3, 20], [7, 20], [9, 25], [13, 50]]), percentOf([10, 25, 50, 75])],
-      [to24, endTime, moneyMul(true), change([50, 100], true), hm(12, true)],
-      [perimeter, area, coord, convert(KM), unitary]],
-    5: [[add(1000000), sub(1000000), mul(1001, 9000, 11, 40), div(11, 25, 50, 900), digitValue(6), prime, mixed],
-      [fracMul, decMul, dec10, decAdd(2, 50, true), percentOf([5, 15, 20, 30, 35, 60, 80])],
-      [discount, interest, to24, endTime, moneyMul(true)],
-      [volume, area, coord, coordDist, average, ratio, convert(KM, true)]],
-    6: [[brackets, mixed, millions, prime, digitValue(7), mul(1001, 9999, 15, 60), round(10000000, [4, 5, 6])],
-      [fracDiv, fracMul, percentOf([12, 15, 35, 45, 65, 85]), decMul, fracOf([6, 7, 8, 9], 200)],
-      [profit, discount, zone, interest, moneyMul(true)],
-      [triAngle, diameter, volume, average, ratio, chance, coordDist]]
+      [convert([M_CM, KG_G, L_ML]), solids(true), polygon, measureAdd('g', 400), measureAdd('ml', 400)]],
+    4: [[add(100000), sub(100000), mul(101, 2500, 3, 12), div(3, 12, 50, 900), digitValue(5), round(100000, [2, 3, 4]), oddEven(5), addSub(100000), mulDiv, unknownAdd],
+      [mixedNum, fracOf([3, 4, 5, 6, 8], 80), decMul, dec10, barPercent, toPercent([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 10], [3, 20], [7, 20], [9, 25], [13, 50]]), percentOf([10, 25, 50, 75])],
+      [to24, endTime, timeUnits, moneyMul(true), change([50, 100], true), moneyShare(20, true)],
+      [perimeter, area, volume, coord, convert([CM_MM, KM_M]), unitary]],
+    5: [[add(1000000), sub(1000000), mul(1001, 9000, 11, 40), div(11, 25, 50, 900), digitValue(6), prime, mixed, brackets, unknownMul, round(1000000, [3, 4, 5])],
+      [fracMul, decMixed, decMul, dec10, percentOf([5, 15, 20, 30, 35, 60, 80, 120, 150])],
+      [moneyMul(true), moneyMix, moneyShare(60, true), timeParts],
+      [areaTwo, volumeTwo, coordDist, average, stats, ratio, unitary, convert([M_CM, KG_G, L_ML, CM_MM, KM_M], true)]],
+    6: [[brackets, mixed, millions, fracMillion, prime, composite, digitValue(7), mul(1001, 9999, 15, 60)],
+      [fracDiv, fracFrac, decDec, decPercent, percentOf([12, 15, 35, 45, 65, 85, 110, 125, 150])],
+      [profit, discount, zone, interest, dividend, serviceTax],
+      [diameter, scale, ratioSimple, ratio, pieAngle, chance, wire]]
   };
 
   const RUN = 8;
@@ -473,7 +629,7 @@
     const out = [], seen = new Set(); let bag = [];
     for (let guard = 0; out.length < RUN && guard < 500; guard++) {
       if (!bag.length) bag = shuffle(pool);
-      const q = bag.pop()(), id = q.q.en + JSON.stringify(q.visual || '') + (/^Which (number|decimal|rope|of)/.test(q.q.en) ? q.options[q.answer].en : '');
+      const q = bag.pop()(), id = q.q.en + JSON.stringify(q.visual || '') + (/^Which (number|decimal|fraction is|rope|of)/.test(q.q.en) ? q.options[q.answer].en : '');
       if (!seen.has(id)) { seen.add(id); out.push(q); }
     }
     return out;

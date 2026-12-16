@@ -97,6 +97,12 @@
       return open(300, 178, '') + v.rows.map((r, i) => `<text x="4" y="${25 + i * 36}" class="num">${r.name[lang]}</text>` + Array.from({ length: r.c }, (_, k) => `<circle cx="${122 + k * 27}" cy="${20 + i * 36}" r="11" fill="#FFC93C" stroke="#12373B" stroke-width="2"/>`).join('') + `<path d="M0 ${38 + i * 36}H300" stroke="#BBDDDB"/>`).join('')
         + `<circle cx="14" cy="164" r="9" fill="#FFC93C" stroke="#12373B" stroke-width="2"/><text x="32" y="169" class="num">= ${v.key} ${lang === 'bm' ? 'biji' : v.key > 1 ? 'fruits' : 'fruit'}</text></svg>`;
     }
+    if (v.t === 'chart') {
+      const X = i => 118 + i * 24;
+      return open(300, 172, '') + Array.from({ length: 8 }, (_, i) => `<path d="M${X(i)} 4V146" stroke="${i ? '#BBDDDB' : '#12373B'}" stroke-width="2"/><text x="${X(i)}" y="165" text-anchor="middle" class="num">${i * v.key}</text>`).join('')
+        + v.rows.map((r, i) => `<text x="4" y="${27 + i * 36}" class="num">${r.name[lang]}</text><rect x="${X(0)}" y="${10 + i * 36}" width="${r.c * 24}" height="24" fill="#FFC93C" stroke="#12373B" stroke-width="2"/>`).join('') + '</svg>';
+    }
+    if (v.t === 'hundred') return open(210, 210, '') + Array.from({ length: 100 }, (_, i) => `<rect x="${5 + i % 10 * 20}" y="${5 + Math.floor(i / 10) * 20}" width="20" height="20" fill="${i < v.n ? '#D93664' : '#fff'}" stroke="#12373B"/>`).join('') + '</svg>';
     if (v.t === 'ruler') {
       const X = i => 14 + i * 22, a = X(v.a), b = X(v.b);
       return open(292, 92, '') + `<path d="M${a} 12H${b - 14}L${b} 21L${b - 14} 30H${a}Z" fill="#D93664" stroke="#12373B" stroke-width="2" stroke-linejoin="round"/><path d="M${a} 32V44M${b} 22V44" stroke="#12373B" stroke-width="1.500" stroke-dasharray="3 3"/><rect x="3" y="44" width="286" height="42" rx="5" fill="#FFE08A" stroke="#12373B" stroke-width="2"/>`

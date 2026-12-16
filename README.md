@@ -6,7 +6,7 @@ Live: https://burzhum.github.io/kancil-kira/
 
 - Plain HTML, CSS and JavaScript. No build step, no dependencies, no tracking, no accounts. Opening `index.html` directly also works.
 - `questions.js` generates every question with new numbers each time. `state.js` holds players, shop items and save codes. `notes.js` holds the revision notes, `art.js` the drawings, `app.js` the screens.
-- Year 1 follows the published Kurikulum Persekolahan 2027 Year 1 mathematics document. Years 2 to 6 have not been checked line by line against the KPM documents. This is not official KPM material.
+- Syllabus: Year 1 follows the Kurikulum Persekolahan 2027 document, Years 2 and 3 the Dokumen Penjajaran KSSR Edisi 3, and Years 4 to 6 the DSKP KSSR Semakan 2017. The game covers a selection of each year's topics, not all of them. This is not official KPM material.
 
 Test: `node --test`
 
